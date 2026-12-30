@@ -447,36 +447,44 @@ def test_live(browser, base, shots):
     check("라이브 로비 로딩", P.is_visible("#lobby") and P.is_visible("#btnStart"))
     W.shot("01_live_lobby_desktop.png")
     P.click("#btnPractice")
-    P.wait_for_function("() => __pk.G.mode === 'practice'", timeout=5000)
+    P.wait_for_function("() => __pk.G.mode === 'practice'", timeout=6000)
     P.wait_for_timeout(500)
     W.shot("02_live_kitchen_desktop.png")
+
+    # 라이브 '조리·양손 액션' 스크린샷: 어묵 꼬치를 솥에 담그고 손이 솥 위에서 익힘 게이지를 가리키는 순간
+    W.click_key("fish.tray")
+    P.wait_for_function("() => __pk.G.stations.fish.step === 'cooking'", timeout=4000)
+    P.wait_for_function("() => __pk.G.stations.fish.doneness >= 0.15", timeout=12000)
+    P.mouse.move(*W.A("fish.pot"))
+    P.wait_for_function("() => __pk.handPose.right.pose === 'hover'", timeout=4000)
+    W.shot("03_live_cooking_hands.png")
+    # 어묵탕 마무리 (건지기 → 컵 → 육수 → 서빙)
+    P.wait_for_function("() => __pk.G.stations.fish.doneness >= 0.72", timeout=25000, polling=40)
+    set_ts(W, 0.3)
+    W.click_key("fish.pot")
+    wait_step(W, "fish", "lifted", boost=6.0)
+    W.click_key("fish.cup")
+    wait_step(W, "fish", "in_cup", boost=6.0)
+    W.drag(*W.A("fish.pot"), *W.A("fish.cup"), steps=3)
+    wait_step(W, "fish", "plated", boost=6.0)
+    W.drag(*W.A("fish.cup"), *W.A("cust.1"), steps=3)
+    P.wait_for_function("() => __pk.G.stations.fish.step === 'empty'", timeout=4000)
     r1 = flow_tteok(W, 0)
     check("라이브 떡볶이 완주, 품질 %.2f" % r1["quality"], r1["quality"] >= 0.88)
-    # 양손 액션 라이브 스크린샷: 어묵 익히기 + 국자
-    W.click_key("fish.tray")
-    W.P.wait_for_function("() => __pk.G.stations.fish.step === 'cooking'", timeout=3000)
-    W.P.wait_for_timeout(700)
-    W.P.mouse.move(*W.A("fish.pot"))
-    W.P.wait_for_timeout(500)
-    W.shot("03_live_cooking_hands.png")
-    W.P.wait_for_function("() => __pk.G.stations.fish.doneness >= 0.72", timeout=25000)
-    W.click_key("fish.pot")
-    W.P.wait_for_function("() => __pk.G.stations.fish.step === 'lifted' && !__pk.G.stations.fish.anim", timeout=4000)
-    W.click_key("fish.cup")
-    W.P.wait_for_function("() => __pk.G.stations.fish.step === 'in_cup'", timeout=4000)
-    W.drag(*W.A("fish.pot"), *W.A("fish.cup"), steps=3)
-    W.P.wait_for_function("() => __pk.G.stations.fish.step === 'plated'", timeout=6000)
-    W.drag(*W.A("fish.cup"), *W.A("cust.1"), steps=3)
-    W.P.wait_for_function("() => __pk.G.stations.fish.step === 'empty'", timeout=4000)
     r3 = flow_fry(W, 2, "gimmari")
-    check("라이브 어묵탕·튀김 완주 (품질 %.2f)" % r3["quality"], r3["quality"] >= 0.88)
+    check("라이브 튀김 완주, 품질 %.2f" % r3["quality"], r3["quality"] >= 0.88)
     s = W.ev("() => JSON.parse(JSON.stringify(__pk.G.stats))")
     check("라이브 연습 3접시 서빙·완벽 3", s["served"] == 3 and s["perfect"] == 3, s)
-    # 모바일 세로 라이브 스크린샷
-    P.set_viewport_size({"width": 390, "height": 844}); P.wait_for_timeout(600)
+
+    # 모바일 세로 라이브 스크린샷 (손은 휴식 자세로)
+    P.set_viewport_size({"width": 390, "height": 844}); P.wait_for_timeout(400)
+    P.evaluate("() => { __pk.ctl.inside = false; }")
+    P.wait_for_timeout(1500)
     W.shot("04_live_mobile_portrait.png")
     lay = W.ev("() => __pk.debug.layout()")
     check("라이브 모바일 세로 레이아웃(portrait)", lay == "portrait", lay)
+    ov = W.ev("() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight")
+    check("라이브 모바일 세로 넘침 없음", not ov)
     P.set_viewport_size({"width": 1280, "height": 800}); P.wait_for_timeout(400)
     errs = [e for e in W.page_err]
     cerr = [e for e in W.console_err if "GPU stall" not in e]
@@ -489,7 +497,7 @@ def test_live(browser, base, shots):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://127.0.0.1:8791")
+    ap.add_argument("--base", default=None)
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--shots", default=os.path.join(ROOT, "docs", "_probe"))
     ap.add_argument("--only", default="")
@@ -497,7 +505,11 @@ def main():
     shots = os.path.join(ROOT, args.shots) if not os.path.isabs(args.shots) else args.shots
     os.makedirs(shots, exist_ok=True)
 
-    base = "https://yangks26.github.io/pojangmacha-kitchen/" if args.live and args.base == "http://127.0.0.1:8791" else args.base
+    LIVE_URL = "https://yangks26.github.io/pojangmacha-kitchen/"
+    if args.base is None:
+        base = LIVE_URL if args.live else "http://127.0.0.1:8791"
+    else:
+        base = args.base
     httpd = None
     if not args.live:
         class H(http.server.SimpleHTTPRequestHandler):
