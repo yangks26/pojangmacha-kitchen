@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1226">
+<title>🍢 포장마차 주방 시뮬레이터 — 1인칭 3D 분식 조리 게임</title>
+<meta name="description" content="밤 포차 주방에서 떡볶이·어묵탕·튀김을 직접 붓고 젓고 건져내는 1인칭 3D 조리 시뮬레이터. 손이 움직이며 실감나게 분식을 만들어 손님에게 서빙하세요!">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="포장마차 주방 시뮬레이터">
+<meta property="og:title" content="🍢 포장마차 주방 시뮬레이터">
+<meta property="og:description" content="떡볶이·어묵탕·튀김을 내 손으로 붓고 젓고 건져내는 밤 포차 1인칭 3D 조리 게임">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M2.5 11.5h19a9.5 9.5 0 0 1-19 0z%27 fill=%27%23e0432f%27/%3E%3Crect x=%276.6%27 y=%276.6%27 width=%278.4%27 height=%272.6%27 rx=%271.3%27 fill=%27%23fff2dc%27 transform=%27rotate(-16 10.8 7.9)%27/%3E%3Cpath d=%27M2.5 11.5h19%27 stroke=%27%23ffe9d0%27 stroke-width=%271.7%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" aria-label="포장마차 주방 3D 조리대"></canvas>
+
+  <!-- 게임 중 HUD -->
+  <div id="hud" hidden>
+    <div id="topLeft" class="pill">
+      <b id="dayLabel">1일차</b>
+      <span id="countLabel">주문 0/6</span>
+    </div>
+    <div id="topRight">
+      <button id="btnMute" class="icobtn" type="button" aria-label="소리 끄기" data-muted="0">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.6v12.8L7.4 14.5H4z" fill="currentColor"/><path class="wave" d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8M17.8 6.2a8.2 8.2 0 0 1 0 11.6" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/><path class="slash" d="M5 5l14 14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btnHome" class="icobtn" type="button" aria-label="로비로">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 11.4 12 4.2l8.8 7.2v8.2a1 1 0 0 1-1 1h-5v-5.6h-5.6V20.6h-5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>
+      </button>
+    </div>
+
+    <div id="bubbles" aria-hidden="true"></div>
+    <div id="popups" aria-live="off"></div>
+
+    <div id="bottom">
+      <div id="hintBar" class="hintbar"><span id="hintText"></span></div>
+      <div id="dock">
+        <div class="card" data-st="tteok">
+          <div class="cardHead"><span class="cardIco"></span><span class="cardName">떡볶이</span><span class="cardDetail"></span></div>
+          <div class="bar"><i></i></div>
+          <div class="cardStep"></div>
+        </div>
+        <div class="card" data-st="fish">
+          <div class="cardHead"><span class="cardIco"></span><span class="cardName">어묵탕</span><span class="cardDetail"></span></div>
+          <div class="bar"><i></i></div>
+          <div class="cardStep"></div>
+        </div>
+        <div class="card" data-st="fry">
+          <div class="cardHead"><span class="cardIco"></span><span class="cardName">튀김</span><span class="cardDetail"></span></div>
+          <div class="bar"><i></i></div>
+          <div class="cardStep"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 타이틀 / 로비 -->
+  <div id="lobby" class="overlay">
+    <div class="panel lobbyPanel">
+      <div class="eyebrow">밤 포차 1인칭 3D 조리 시뮬레이터</div>
+      <h1><span class="h1ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 11.5h19a9.5 9.5 0 0 1-19 0z" fill="#e0432f"/><rect x="6.6" y="6.6" width="8.4" height="2.6" rx="1.3" fill="#fff2dc" transform="rotate(-16 10.8 7.9)"/><rect x="9.6" y="8.2" width="8" height="2.6" rx="1.3" fill="#ffe0bc" transform="rotate(11 13.6 9.5)"/><path d="M2.5 11.5h19" stroke="#ffe9d0" stroke-width="1.7" stroke-linecap="round"/></svg></span>포장마차 주방</h1>
+      <p class="lead">떡볶이·어묵탕·튀김을 <b>내 손으로 붓고, 젓고, 건져내는</b> 밤 포차 주방 게임.<br>양손과 국자가 내 움직임을 따라와요.</p>
+      <div class="lobbyBtns">
+        <button id="btnStart" class="btn primary" type="button">영업 시작 <small>1일차 · 손님 6명</small></button>
+        <button id="btnPractice" class="btn" type="button">자유 연습 <small>시간 압박 없이</small></button>
+      </div>
+      <ul class="howto">
+        <li><span class="howto-ico tteok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 11.5h19a9.5 9.5 0 0 1-19 0z" fill="#c8281a"/><rect x="6.6" y="6.6" width="8.4" height="2.6" rx="1.3" fill="#fff2dc" transform="rotate(-16 10.8 7.9)"/><path d="M2.5 11.5h19" stroke="#ffe9d0" stroke-width="1.7" stroke-linecap="round"/></svg></span><b>떡볶이</b> 재료 3종을 넣고 → 소스 붓고 → 드래그로 휘젓고 → 접시로 퍼 담기</li>
+        <li><span class="howto-ico fish"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="22" x2="12" y2="3.5" stroke="#c89a5e" stroke-width="1.9"/><path d="M5.5 8.5c4-3 8.5 3 13 0v4.6c-4.5 3-9-3-13 0z" fill="#e6bd6c"/></svg></span><b>어묵탕</b> 꼬치 담그고 → 초록 구간에서 건져 → 컵에 꽂고 → 육수 붓기</li>
+        <li><span class="howto-ico fry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 14c2-6.4 6.2-9.6 9.2-9.6s7 3.2 8 9.6c-3 4.2-14.2 4.2-17.2 0z" fill="#e0a23a"/><ellipse cx="12" cy="19.2" rx="9" ry="2.3" fill="#f4f0e6"/></svg></span><b>튀김</b> 재료 골라 반죽 입히고 → 기름에 넣고 → 건져 흔들고 → 접시에 담기</li>
+      </ul>
+      <div id="lobbyBest" class="best">아직 기록이 없어요 — 첫 영업을 시작해 보세요!</div>
+    </div>
+  </div>
+
+  <!-- 하루 정산 -->
+  <div id="settle" class="overlay" hidden>
+    <div class="panel settlePanel">
+      <div class="eyebrow">영업 종료</div>
+      <h2 id="settleTitle">1일차 영업 정산</h2>
+      <div id="settleRows" class="srows"></div>
+      <div id="settleStamp" class="stamp" hidden></div>
+      <div class="settleBtns">
+        <button id="btnRetry" class="btn" type="button">다시 하기</button>
+        <button id="btnNextDay" class="btn primary" type="button">다음 날</button>
+        <button id="btnSettleLobby" class="btn" type="button">로비</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
