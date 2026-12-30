@@ -1341,6 +1341,8 @@ export function createWorld(canvas) {
       for (const k in pv) pv[k].visible = (k === variant);
       s.platePiece.visible = R.step === 'plated';
       if (R.step === 'plated') { for (const k in s.platePiece.children) s.platePiece.children[k].visible = false; }
+      if (ctl.mode === 'carry' && ctl.carry === 'fry' && ctl.carryPos) { const loc = s.g.worldToLocal(_v2.copy(ctl.carryPos)); s.plate.position.set(loc.x, loc.y - 0.05, loc.z); }
+      else s.plate.position.set(0, 0, 0.46);
       // 재질 색 (반죽 → 황금 → 탄색)
       const dv = R.doneness || 0;
       const dk = clamp(dv, 0, 1.15);
