@@ -100,7 +100,6 @@ function onMove(e) {
   setPtr(e); ctl.inside = true;
   if (!ctl.down) {
     ctl.hoverKey = activeMode() ? world.pick(ctl.ptr.x, ctl.ptr.y) : null;
-    if (ctl.hoverKey) { const sk = ctl.hoverKey.split(':')[0]; if (sk === 'tteok' || sk === 'fish' || sk === 'fry') G.focus = sk; }
     return;
   }
   const dx = ctl.ptr.x - lastPtr.x, dy = ctl.ptr.y - lastPtr.y;

@@ -68,6 +68,9 @@ class PageWrap:
         return self.P.evaluate(js, arg) if arg is not None else self.P.evaluate(js)
 
     def A(self, key):
+        # 시점이 화구 쪽으로 움직이는 동안에는 좌표가 바뀌므로 멈춘 뒤에 읽는다
+        self.P.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))")
+        self.P.wait_for_function("() => !__pk.world.camMoving", timeout=15000)
         p = self.ev("(k) => __pk.debug.anchor(k)", key)
         return p["x"], p["y"]
 
@@ -180,6 +183,7 @@ def flow_tteok(W, slot=0, shot_prefix=None):
     st = W.st("tteok")
     if shot_prefix:
         W.shot(shot_prefix + "_tteok_plated.png")
+    px, py = W.A("tteok.plate")
     W.drag(px, py, *W.A("cust.%d" % slot), steps=3)
     P.wait_for_function("() => __pk.G.stations.tteok.step === 'ingredients'", timeout=4000)
     return {"hand_mid": hand_mid, "quality": st["quality"]}
@@ -204,6 +208,7 @@ def flow_fish(W, slot=1, shot_prefix=None):
     st = W.st("fish")
     if shot_prefix:
         W.shot(shot_prefix + "_fish_plated.png")
+    cx, cy = W.A("fish.cup")
     W.drag(cx, cy, *W.A("cust.%d" % slot), steps=3)
     P.wait_for_function("() => __pk.G.stations.fish.step === 'empty'", timeout=4000)
     return {"hand_cook": hand_cook, "hand_lift": hand_lift, "quality": st["quality"]}

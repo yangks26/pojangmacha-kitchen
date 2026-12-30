@@ -13,12 +13,12 @@ const LAYOUTS = {
   landscape: {
     cam: [0, 1.52, 0.72], look: [0, 0.93, -0.85], fov: 54,
     st: { tteok: [-0.72, -0.82], fish: [0, -0.86], fry: [0.72, -0.82] },
-    scale: 1.0, custX: [-0.72, 0, 0.72], custZ: -1.58, custScale: 1.0, handScale: 0.95,
+    scale: 1.0, custX: [-0.72, 0, 0.72], custZ: -1.58, custScale: 1.0, handScale: 1.18,
   },
   portrait: {
     cam: [0, 2.02, 0.52], look: [0, 0.95, -0.90], fov: 74,
     st: { tteok: [-0.23, -0.68], fish: [0, -1.06], fry: [0.23, -0.68] },
-    scale: 0.60, custX: [-0.30, 0, 0.30], custZ: -1.50, custScale: 0.86, handScale: 0.8,
+    scale: 0.60, custX: [-0.30, 0, 0.30], custZ: -1.50, custScale: 0.86, handScale: 0.92,
   },
 };
 
@@ -27,12 +27,12 @@ const POSES = {
   hover: { rx: 0.42, ry: 0.30, rz: 0.04, grip: 0.42 },
   hold: { rx: 0.45, ry: 0.26, rz: 0.06, grip: 0.74 },
   pinch: { rx: 0.45, ry: 0.26, rz: 0.08, grip: 0.88 },
-  stir: { rx: 0.42, ry: 0.22, rz: 0.30, grip: 0.84 },
-  pour: { rx: 0.50, ry: 0.20, rz: 0.60, grip: 0.84 },
-  scoop: { rx: 0.45, ry: 0.22, rz: 0.26, grip: 0.84 },
+  stir: { rx: -0.12, ry: 1.05, rz: 0.30, grip: 0.84 },
+  pour: { rx: -0.12, ry: 1.05, rz: 0.60, grip: 0.84 },
+  scoop: { rx: -0.12, ry: 1.05, rz: 0.26, grip: 0.84 },
   holdSkewer: { rx: 0.55, ry: 0.25, rz: 0.0, grip: 0.92 },
-  ladleBroth: { rx: 0.45, ry: 0.22, rz: 0.24, grip: 0.84 },
-  pourBroth: { rx: 0.52, ry: 0.20, rz: 0.55, grip: 0.84 },
+  ladleBroth: { rx: -0.12, ry: 1.05, rz: 0.24, grip: 0.84 },
+  pourBroth: { rx: -0.12, ry: 1.05, rz: 0.55, grip: 0.84 },
   basket: { rx: 0.52, ry: 0.30, rz: 0.0, grip: 0.94 },
   drop: { rx: 0.45, ry: 0.24, rz: 0.06, grip: 0.55 },
   carryR: { rx: 0.32, ry: 0.20, rz: 2.75, grip: 0.5 },
@@ -95,7 +95,9 @@ export function createWorld(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 0.98;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(52, 1, 0.05, 80);
@@ -144,9 +146,15 @@ export function createWorld(canvas) {
   scene.add(new THREE.HemisphereLight(0x35497e, 0x3a2416, 0.5));
   scene.add(new THREE.AmbientLight(0x2c3350, 0.42));
   const moon = new THREE.DirectionalLight(0x8fa8ff, 0.7); moon.position.set(-3, 6, 5); scene.add(moon);
-  const warm = new THREE.PointLight(0xffb266, 11.0, 8.5, 1.55); warm.position.set(0, 2.08, -0.5); scene.add(warm);
-  const warm2 = new THREE.PointLight(0xff9a4a, 5.5, 6.5, 1.7); warm2.position.set(0, 1.8, -1.55); scene.add(warm2);
-  const frontFill = new THREE.PointLight(0xffd0a0, 2.6, 5.5, 1.8); frontFill.position.set(0, 1.4, 0.5); scene.add(frontFill);
+  const warm = new THREE.PointLight(0xffb266, 3.6, 8.5, 1.55); warm.position.set(0, 2.08, -0.5); scene.add(warm);
+  const warm2 = new THREE.PointLight(0xff9a4a, 2.6, 6.5, 1.7); warm2.position.set(0, 1.8, -1.55); scene.add(warm2);
+  const frontFill = new THREE.PointLight(0xffd0a0, 0.8, 5.5, 1.8); frontFill.position.set(0, 1.4, 0.5); scene.add(frontFill);
+
+  // 머리 위 작업등 (그림자)
+  const key = new THREE.DirectionalLight(0xffe2bd, 1.5); key.position.set(-0.7, 3.0, 0.1); key.target.position.set(0, 0.9, -0.8);
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0015;
+  Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 1.2, bottom: -1.2, near: 0.5, far: 4.5 });
+  scene.add(key); scene.add(key.target);
 
   // ---- 별 / 먼 도시 ----
   {
@@ -181,7 +189,11 @@ export function createWorld(canvas) {
     floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
     const counter = new THREE.Group(); scene.add(counter);
-    counter.add(M(new THREE.BoxGeometry(3.9, 0.07, 1.36), std(0x9aa3ad, { metal: 0.72, rough: 0.36 }), 0, 0.885, -0.68));
+    counter.add(M(new THREE.BoxGeometry(3.9, 0.07, 1.36), new THREE.MeshStandardMaterial({ metalness: 0.55, roughness: 0.48, map: makeCanvasTex(1024, 512, (g, w, h) => {
+      g.fillStyle = '#868c92'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 5200; i++) { const v = 100 + Math.random() * 90 | 0; g.strokeStyle = `rgba(${v},${v},${v + 6},0.28)`; const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20 + Math.random() * 90, y + Math.random() - 0.5); g.stroke(); }
+      for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(90,45,20,${Math.random() * 0.12})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 9, 0, 7); g.fill(); }
+    }) }), 0, 0.885, -0.68));
     counter.add(M(new THREE.BoxGeometry(3.86, 0.86, 1.32), std(0x3a2618, { rough: 0.88 }), 0, 0.43, -0.68));
     counter.add(M(new THREE.BoxGeometry(3.9, 0.055, 0.08), std(0x7a5330, { rough: 0.7 }), 0, 0.94, 0.0));
     counter.add(M(new THREE.BoxGeometry(3.9, 0.05, 0.17), std(0x7a5632, { rough: 0.72 }), 0, 0.945, -1.33));
@@ -259,21 +271,21 @@ export function createWorld(canvas) {
     const fishMat = std(0xe4b76e, { rough: 0.55 });
     const onionMat = std(0x5ab53e, { rough: 0.5 });
     const riceG = new THREE.Group(); g.add(riceG);
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.4, r = 0.12 + (i % 3) * 0.06;
-      const m = M(new THREE.CylinderGeometry(0.021, 0.021, 0.10, 10), whiteMat, Math.cos(a) * r, 0.138, Math.sin(a) * r);
+    for (let i = 0; i < 20; i++) {
+      const a = i * 2.4, r = 0.045 + Math.sqrt(i / 20) * 0.19;
+      const m = M(new THREE.CapsuleGeometry(0.019, 0.07, 4, 10), whiteMat, Math.cos(a) * r, 0.134 + (i % 3) * 0.006, Math.sin(a) * r);
       m.rotation.set(Math.PI / 2 + (i % 2 ? 0.25 : -0.15), 0, i * 1.3); riceG.add(m);
     }
     const fishG = new THREE.Group(); g.add(fishG);
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.7 + 0.6, r = 0.16;
+    for (let i = 0; i < 9; i++) {
+      const a = i * 1.7 + 0.6, r = 0.07 + (i % 3) * 0.065;
       const m = M(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 3), fishMat, Math.cos(a) * r, 0.133, Math.sin(a) * r);
-      m.rotation.set(0.12 * i, i * 1.1, 0.1); fishG.add(m);
+      m.rotation.set(0.12 * (i % 3), i * 1.1, 0.1); fishG.add(m);
     }
     const onionG = new THREE.Group(); g.add(onionG);
-    for (let i = 0; i < 10; i++) {
-      const a = i * 2.1, r = 0.10 + (i % 2) * 0.10;
-      const m = M(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 6), onionMat, Math.cos(a) * r, 0.137, Math.sin(a) * r);
+    for (let i = 0; i < 22; i++) {
+      const a = i * 2.1, r = 0.04 + (i % 5) * 0.048;
+      const m = M(new THREE.CylinderGeometry(0.006, 0.006, 0.045, 6), onionMat, Math.cos(a) * r, 0.137, Math.sin(a) * r);
       m.rotation.set(Math.PI / 2 + 0.2 * i, i * 0.9, i * 0.5); onionG.add(m);
     }
     riceG.visible = false; fishG.visible = false; onionG.visible = false;
@@ -352,10 +364,12 @@ export function createWorld(canvas) {
       const stick = M(new THREE.CylinderGeometry(0.005, 0.005, 0.36, 8), std(0xc89a5e, { rough: 0.6 }), 0, 0.10, 0); sg.add(stick);
       const cm = std(cakeColor || 0xe6bd6c, { rough: 0.52 });
       const cakeG = new THREE.Group(); sg.add(cakeG);
-      for (let i = 0; i < 3; i++) {
-        const sheet = M(new THREE.BoxGeometry(0.085, 0.05, 0.012), cm, 0, 0.055 + i * 0.05, 0);
-        sheet.rotation.x = (i % 2 ? 0.55 : -0.5); sheet.rotation.y = (i % 2 ? 0.35 : -0.35); cakeG.add(sheet);
-      }
+      const ribbon = new THREE.PlaneGeometry(0.066, 0.185, 4, 36);
+      const rp = ribbon.attributes.position;
+      for (let v = 0; v < rp.count; v++) rp.setZ(v, Math.sin((rp.getY(v) / 0.185 + 0.5) * Math.PI * 7) * 0.02);
+      ribbon.computeVertexNormals();
+      cm.side = THREE.DoubleSide;
+      cakeG.add(M(ribbon, cm, 0, 0.115, 0));
       const tip = M(new THREE.ConeGeometry(0.006, 0.02, 6), std(0xd2ab72, { rough: 0.6 }), 0, -0.09, 0); sg.add(tip);
       sg.userData.cakeMat = cm;
       return sg;
@@ -474,7 +488,11 @@ export function createWorld(canvas) {
       for (let i = 0; i < 2; i++) { const d = M(new THREE.SphereGeometry(0.038, 12, 8), dm, i === 0 ? -0.025 : 0.03, 0, i === 0 ? 0.01 : -0.01); d.scale.set(1.25, 0.8, 0.95); g3.add(d); }
       g3.userData.mat = dm; pieceVariants.mandu = g3;
     }
-    for (const k in pieceVariants) { pieceVariants[k].visible = false; piece.add(pieceVariants[k]); }
+    const crumb = makeCanvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = '#777'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 700; i++) { const v = Math.random() * 255 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 0, 7); g.fill(); }
+    }, [2, 2]);
+    for (const k in pieceVariants) { pieceVariants[k].visible = false; piece.add(pieceVariants[k]); const fm = pieceVariants[k].userData.mat; fm.bumpMap = crumb; fm.bumpScale = 4; }
     const platePiece = pieceVariants.gimmari.clone(true); // 접시 위 완성품
     platePiece.visible = false; plate.add(platePiece); platePiece.position.set(0, 0.05, 0);
     // 흔들림 기름방울 풀
@@ -488,6 +506,67 @@ export function createWorld(canvas) {
 
   const st = { tteok: buildTteok(), fish: buildFish(), fry: buildFry() };
   const stations = { tteok: st.tteok.g, fish: st.fish.g, fry: st.fry.g };
+
+  // ---- 가스불 (화구마다 파란 불꽃 고리) ----
+  const flames = [];
+  const flameGeo = new THREE.ConeGeometry(0.009, 0.034, 7); flameGeo.translate(0, 0.017, 0);
+  for (const [k, r] of [['tteok', 0.325], ['fish', 0.272], ['fry', 0.305]]) {
+    const inner = basic(0x1e55ff, { transparent: true, opacity: 0.8, dw: false, blend: THREE.AdditiveBlending });
+    const tip = basic(0xff9a3a, { transparent: true, opacity: 0.3, dw: false, blend: THREE.AdditiveBlending });
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * TAU;
+      const f = M(flameGeo, inner, Math.cos(a) * r, 0.034, Math.sin(a) * r);
+      const f2 = M(flameGeo, tip, 0, 0.026, 0); f2.scale.set(0.55, 0.7, 0.55); f.add(f2);
+      f.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
+      st[k].g.add(f); flames.push({ f, k, i });
+    }
+  }
+
+  // ---- 끓는 표면 (소스·육수·기름이 실제로 일렁임) ----
+  function liquidTex(base, spots) {
+    return makeCanvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * w, y = Math.random() * h, r = 3 + Math.random() * 15;
+        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, spots[i % spots.length]); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    });
+  }
+  function liquid(mesh, r, tex) {
+    mesh.geometry.dispose(); mesh.geometry = new THREE.RingGeometry(0.0005, r, 48, 16);
+    mesh.material.map = tex; mesh.material.needsUpdate = true;
+    return mesh;
+  }
+  const liquids = {
+    tteok: liquid(st.tteok.sauce, 0.292, liquidTex('#ffffff', ['rgba(120,30,10,0.35)', 'rgba(255,255,255,0.8)', 'rgba(160,60,20,0.3)'])),
+    fish: liquid(st.fish.broth, 0.238, liquidTex('#fff4d8', ['rgba(190,120,30,0.28)', 'rgba(255,255,230,0.7)', 'rgba(90,140,50,0.25)'])),
+    fry: liquid(st.fry.oil, 0.265, liquidTex('#fff0c0', ['rgba(180,110,10,0.3)', 'rgba(255,250,200,0.6)'])),
+  };
+  function ripple(mesh, t, amp) {
+    const p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i);
+      p.setZ(i, amp * (Math.sin(x * 47 + t * 5.1) * Math.cos(y * 53 - t * 4.3) + 0.6 * Math.sin((x + y) * 88 + t * 8.7)));
+    }
+    p.needsUpdate = true; mesh.geometry.computeVertexNormals();
+  }
+
+  // ---- 주방 소품: 도마·칼·썬 파·양념병 ----
+  {
+    const props = new THREE.Group(); scene.add(props);
+    const add = (geo, mat, x, y, z, ry) => { const m = M(geo, mat, x, y, z); if (ry) m.rotation.y = ry; props.add(m); return m; };
+    add(new THREE.BoxGeometry(0.34, 0.03, 0.22), std(0xb07d46, { rough: 0.75 }), -1.22, 0.935, -0.42, 0.2);
+    add(new THREE.BoxGeometry(0.15, 0.006, 0.042), std(0xd5dbe2, { metal: 0.9, rough: 0.2 }), -1.18, 0.955, -0.37, -0.5);
+    add(new THREE.BoxGeometry(0.09, 0.018, 0.024), std(0x2b1a10, { rough: 0.7 }), -1.08, 0.958, -0.315, -0.5);
+    const green = std(0x4f9c34, { rough: 0.6 });
+    for (let i = 0; i < 26; i++) { const m = add(new THREE.TorusGeometry(0.008, 0.0035, 5, 9), green, -1.3 + (i % 6) * 0.018 + Math.random() * 0.01, 0.955, -0.48 + Math.floor(i / 6) * 0.017); m.rotation.set(Math.PI / 2 + Math.random() * 0.6, 0, 0); }
+    [[0xa01d12, 1.14, -0.5], [0x3a1c0c, 1.24, -0.46], [0xd8a020, 1.2, -0.62]].forEach(([c, x, z]) => {
+      add(new THREE.CylinderGeometry(0.035, 0.04, 0.15, 16), std(c, { rough: 0.2 }), x, 0.995, z);
+      add(new THREE.CylinderGeometry(0.014, 0.022, 0.035, 12), std(0x22242a, { rough: 0.5 }), x, 1.088, z);
+    });
+  }
 
   // ---- 손님 3명 ----
   const customers = [];
@@ -619,6 +698,7 @@ export function createWorld(canvas) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const name = (w / h) < 0.82 ? 'portrait' : 'landscape';
+    camLayout = '';
     applyLayout(name);
   }
 
@@ -720,6 +800,7 @@ export function createWorld(canvas) {
 
   // ---- updater: 게임 상태 → 3D ----
   let lastTteokStep = '', lastFishStep = '', lastFryStep = '';
+  let stirSpin = 0, lastStir = null;
   const toss = { rice: -1, fish: -1, onion: -1 };
   let shakeT = -10;
   let prevMode = '';
@@ -736,7 +817,7 @@ export function createWorld(canvas) {
     const e = [P.rx, P.ry, P.rz + (rzAdd || 0)];
     target.euler = e; target.tool = tool; target.grip = P.grip; target.pose = poseName;
     camQFromEuler(e);
-    _t.off.copy(bowlLocal[tool]).applyQuaternion(_q);
+    _t.off.copy(bowlLocal[tool]).multiplyScalar(hands.right.root.scale.x).applyQuaternion(_q);
     target.pos.copy(bowlWorld).sub(_t.off);
   }
   function setHand(target, pos, poseName, extra) {
@@ -756,7 +837,7 @@ export function createWorld(canvas) {
     const T = G.stations.tteok, F = G.stations.fish, R = G.stations.fry;
     const S = LAYOUTS[layoutName].scale;
     const aT = T.anim, aF = F.anim, aR = R.anim;
-    const ir = rayPlaneNdc(0.58, -0.52, 1.0, idleR), il = rayPlaneNdc(-0.58, -0.52, 1.0, idleL);
+    const ir = rayPlaneNdc(0.64, -0.6, 1.0, idleR), il = rayPlaneNdc(-0.64, -0.6, 1.0, idleL);
     if (!ir) idleR.set(0.36, 1.0, -0.2);
     if (!il) idleL.set(-0.36, 1.0, -0.2);
     setHand(rt, idleR, 'idle'); rt.tool = null;
@@ -772,7 +853,7 @@ export function createWorld(canvas) {
 
     const hoverAt = (yAdd) => { if (ctl.inside && ptr) { _t.d.copy(ptr); _t.d.y = Math.max(1.0, ptr.y) + (yAdd || 0.06); setHand(rt, _t.d, 'hover'); rt.tool = null; } };
     const supportLeft = (station) => {
-      if (station === 'tteok') { _t.g.set(panC.x - 0.33 * S, panTopY + 0.03, panC.z + 0.04); setHand(lt, _t.g, 'hold', { grip: 0.78, rz: 0.2 }); }
+      if (station === 'tteok') { _t.g.set(panC.x - 0.33 * S, panTopY + 0.08, panC.z + 0.06); setHand(lt, _t.g, 'hold', { grip: 0.78, rz: 0.2 }); }
       else if (station === 'fish') { _t.g.set(potC.x - 0.28 * S, potTopY - 0.02, potC.z + 0.04); setHand(lt, _t.g, 'hold'); }
       else if (station === 'fry') { _t.g.set(fryC.x - 0.29 * S, oilY + 0.02, fryC.z + 0.03); setHand(lt, _t.g, 'hold'); }
     };
@@ -993,8 +1074,37 @@ export function createWorld(canvas) {
     }
   }
 
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), goalPos = new THREE.Vector3(), goalLook = new THREE.Vector3(), spot = new THREE.Vector3();
+  let camLayout = '', camMoving = false;
+  function leanIn(dt, G, ctl) {
+    const L = LAYOUTS[layoutName];
+    goalPos.fromArray(L.cam); goalLook.fromArray(L.look);
+    const k = G.focus, s = G.stations[k];
+    const busy = s && (G.mode === 'day' || G.mode === 'practice') && ctl.mode !== 'carry' && s.step !== 'plated' && s.step !== 'empty'
+      && !(s.step === 'ingredients' && !Object.values(s.added).some(Boolean));
+    if (busy) {
+      const wide = layoutName === 'landscape';
+      spot.set(L.st[k][0], 1.02, L.st[k][1] + 0.06);
+      goalLook.lerp(spot, wide ? 0.5 : 0.3);
+      spot.y += wide ? 0.68 : 0.95; spot.z += wide ? 0.88 : 1.0;
+      goalPos.lerp(spot, wide ? 0.34 : 0.18);
+    }
+    if (camLayout !== layoutName) { camLayout = layoutName; camPos.fromArray(L.cam); camLook.fromArray(L.look); }
+    if (!ctl.down) { const a = 1 - Math.exp(-7 * dt); camPos.lerp(goalPos, a); camLook.lerp(goalLook, a); }
+    camMoving = camPos.distanceTo(goalPos) + camLook.distanceTo(goalLook) > 0.004;
+    camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld(true);
+  }
+
   function update(dt, G, ctl, t) {
     nowT = t;
+    leanIn(dt, G, ctl);
+    for (const { f, k, i } of flames) {
+      const on = G.stations[k].step === 'frying' || G.stations[k].step === 'cooking' || G.stations[k].step === 'stir';
+      f.scale.y = (on ? 1.15 : 0.6) * (0.85 + 0.25 * Math.sin(t * 17 + i * 2.3));
+    }
+    ripple(liquids.tteok, t, G.stations.tteok.sauce > 0 ? 0.0022 : 0.0005);
+    ripple(liquids.fish, t, G.stations.fish.step === 'cooking' ? 0.0026 : 0.0009);
+    ripple(liquids.fry, t, G.stations.fry.step === 'frying' ? 0.0032 : 0.0005);
     // 모드/리셋 감지
     if (G.mode !== prevMode) {
       prevMode = G.mode;
@@ -1015,15 +1125,28 @@ export function createWorld(canvas) {
         const grp = item === 'rice' ? s.riceG : item === 'fish' ? s.fishG : s.onionG;
         const added = T.added[item];
         grp.visible = added;
-        if (added && toss[item] >= 0) {
-          const p = clamp(toss[item] / 0.42, 0, 1);
-          const tx = s.trayX, tz = s.trayZ[item];
-          const k = ease(p);
-          grp.position.set(lerp(tx, 0, k), Math.sin(k * Math.PI) * 0.16, lerp(tz, 0, k));
-          if (p >= 1) toss[item] = -1;
-        } else if (added) grp.position.set(0, 0, 0);
-        if (!added) grp.position.set(0, 0, 0);
+        const tx = s.trayX, tz = s.trayZ[item];
+        const n = grp.children.length;
+        for (let c = 0; c < n; c++) {
+          const m = grp.children[c];
+          if (!m.userData.home) { m.userData.home = m.position.clone(); m.userData.rot = m.rotation.clone(); }
+          const h = m.userData.home, r0 = m.userData.rot;
+          const p = added && toss[item] >= 0 ? clamp((toss[item] - (c / n) * 0.3) / 0.34, 0, 1) : 1;
+          const k = ease(p), fall = Math.sin(p * Math.PI);
+          m.visible = p > 0;
+          m.position.set(lerp(tx, h.x, k), h.y + fall * (0.19 + (c % 3) * 0.02), lerp(tz, h.z, k));
+          m.rotation.set(r0.x + (1 - k) * 4, r0.y, r0.z + (1 - k) * 3);
+          if (p >= 1 && T.sauce > 0) m.position.y += Math.sin(t * 7 + c * 1.9) * 0.0025;
+        }
+        if (toss[item] >= 0) { toss[item] += dt; if (toss[item] > 0.66) toss[item] = -1; }
       }
+      // 국자를 돌리는 방향으로 재료가 함께 돈다
+      if (ctl.mode === 'stir') {
+        if (lastStir != null) { let d = ctl.stirAngle - lastStir; d = Math.atan2(Math.sin(d), Math.cos(d)); stirSpin += d * 0.55; }
+        lastStir = ctl.stirAngle;
+      } else lastStir = null;
+      if (T.step === 'ingredients') stirSpin = 0;
+      s.riceG.rotation.y = s.fishG.rotation.y = s.onionG.rotation.y = -stirSpin;
       // 소스 색/광택
       const pouring = T.anim && T.anim.kind === 'sauce' ? clamp((T.anim.t / T.anim.dur - 0.36) / 0.4, 0, 1) : 0;
       const sauceAmt = T.step === 'sauce' ? pouring : clamp(T.sauce, 0, 1);
@@ -1107,7 +1230,7 @@ export function createWorld(canvas) {
       const a = R.anim;
       // 채반 위치
       const rest = s.basketRest;
-      const hold = new THREE.Vector3(0.10, 0.50, 0.06);
+      const hold = new THREE.Vector3(0.04, 0.36, 0.08);
       const toPlate = new THREE.Vector3(0.02, 0.36, 0.44);
       let bp = rest.clone(), tilt = 0;
       if (a && a.kind === 'lift') { const p = ease(clamp(a.t / a.dur, 0, 1)); bp.lerpVectors(rest, hold, p); }
@@ -1206,7 +1329,7 @@ export function createWorld(canvas) {
       rt.euler = [P.rx, P.ry, P.rz - (R.anim && R.anim.kind === 'plate' ? clamp(R.anim.t / R.anim.dur, 0, 1) * 0.6 : 0)];
       rt.grip = P.grip; rt.tool = null; rt.pose = 'basket';
       _e.set(rt.euler[0], rt.euler[1], rt.euler[2], 'XYZ'); _cq.setFromEuler(_e).premultiply(camera.quaternion);
-      _v2.copy(gripLocal).applyQuaternion(_cq);
+      _v2.copy(gripLocal).multiplyScalar(hands.right.root.scale.x).applyQuaternion(_cq);
       rt.pos.copy(hw).sub(_v2);
       // 왼손은 솥/접시 옆으로
       const fc = awCopy('fry.fryer', _v4);
@@ -1295,7 +1418,7 @@ export function createWorld(canvas) {
     updateSteam(dt);
 
     // 빛 미세 깜빡임
-    warm.intensity = 10.8 + Math.sin(t * 7.3) * 0.35 + Math.sin(t * 13.1) * 0.2;
+    warm.intensity = 3.6 + Math.sin(t * 7.3) * 0.12 + Math.sin(t * 13.1) * 0.07;
   }
 
   // ---- 게임 이벤트 → 연출 ----
@@ -1332,6 +1455,11 @@ export function createWorld(canvas) {
   }
 
   applyLayout('landscape');
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return;
+    o.receiveShadow = true;
+    o.castShadow = !o.material.transparent && o.material.side !== THREE.DoubleSide;
+  });
 
   return {
     renderer, scene, camera, hands, handLog, rings, stations: st, customers,
@@ -1341,6 +1469,7 @@ export function createWorld(canvas) {
     pick, pickNdc, rayPlane, rayPlaneNdc, screenOf, project, slotAt, anchorDebug,
     anchorWorld(key) { return awCopy(key, new THREE.Vector3()).clone(); },
     handsState() { return hands.state(); },
+    get camMoving() { return camMoving; },
     isContextLost() { try { return renderer.getContext().isContextLost(); } catch (e) { return false; } },
     ctxInfo,
     setNow(t) { nowT = t; },

@@ -1,7 +1,7 @@
 // 🍢 포장마차 주방 — 1인칭 양손 3D 리그 (팔뚝·손목·손바닥·손가락 마디 + 국자 도구)
 import * as THREE from '../vendor/three.module.min.js';
 
-const SKIN = 0xf0b68c;
+const SKIN = 0xd9976c;
 const SLEEVE = 0x27324e;
 const CUFF = 0xc2452f;
 const STEEL = 0xc9d2dc;
@@ -39,18 +39,18 @@ function buildHand(side) {
   const s = side === 'R' ? 1 : -1;
   const root = new THREE.Group();
   const skin = std(SKIN, { rough: 0.55 });
-  const skinD = std(0xd99c74, { rough: 0.6 });
+  const skinD = std(0xc4825c, { rough: 0.6 });
   const sleeve = std(SLEEVE, { rough: 0.92, metal: 0.0 });
   const cuff = std(CUFF, { rough: 0.86 });
 
-  // 팔뚝 (손목 z=0 에서 +Z(카메라/몸쪽)으로 이어짐)
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.035, 0.17, 16), skin);
-  arm.rotation.x = Math.PI / 2; arm.position.set(0, 0, 0.10); root.add(arm);
-  // 롤업 소매 (팔뚝이 화면 밖으로 이어지도록 길게)
-  const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.060, 0.55, 16), sleeve);
-  sl.rotation.x = Math.PI / 2; sl.position.set(0, 0, 0.445); root.add(sl);
-  const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.03, 16), cuff);
-  cf.rotation.x = Math.PI / 2; cf.position.set(0, 0, 0.19); root.add(cf);
+  // 팔: 어깨(화면 밖) → 팔꿈치 → 손목. 손 자세와 따로 움직인다
+  const limb = new THREE.Group();
+  const seg = (rTop, rBot, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, 1, 18, 1, true), mat); m.frustumCulled = false; limb.add(m); return m; };
+  const fore = seg(0.023, 0.036, skin);
+  const upper = seg(0.043, 0.056, sleeve);
+  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), sleeve); limb.add(elbow);
+  const cf = new THREE.Mesh(new THREE.TorusGeometry(0.039, 0.009, 8, 20), cuff); limb.add(cf);
+
   // 손목
   const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 10), skin);
   wrist.scale.set(1.0, 0.86, 1.1); root.add(wrist);
@@ -92,7 +92,7 @@ function buildHand(side) {
   function makeLadle(name, len, bowlR, tint) {
     const g = new THREE.Group(); g.visible = false;
     const metal = std(tint || STEEL, { rough: 0.3, metal: 0.85 });
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0072, 0.0088, len, 10), std(0x8a6a44, { rough: 0.55 }));
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0115, len, 10), std(0x8a6a44, { rough: 0.55 }));
     handle.rotation.x = Math.PI / 2; handle.position.set(0, 0, -len / 2); g.add(handle);
     const bowl = new THREE.Mesh(new THREE.SphereGeometry(bowlR, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), metal);
     bowl.position.set(0, 0.004, -len - bowlR * 0.30); g.add(bowl);
@@ -103,7 +103,7 @@ function buildHand(side) {
     root.add(g);
     tools[name] = g; anchors[name] = a;
   }
-  makeLadle('tteokLadle', 0.255, 0.043, 0xcfd6de);
+  makeLadle('tteokLadle', 0.255, 0.055, 0xcfd6de);
   makeLadle('brothLadle', 0.285, 0.048, 0xd8dee6);
 
   // 잡는 지점 (손바닥 안쪽)
@@ -111,7 +111,7 @@ function buildHand(side) {
   const bowlLocal = {};
   for (const k in anchors) bowlLocal[k] = anchors[k].position.clone().add(tools[k].position);
 
-  return { side, root, s, fingers, thumb, tools, anchors, bowlLocal, grip, gripCur: 0.35, tool: null, pose: 'idle' };
+  return { side, root, limb, fore, upper, elbow, cf, s, fingers, thumb, tools, anchors, bowlLocal, grip, gripCur: 0.35, tool: null, pose: 'idle' };
 }
 
 function applyCurl(h, c) {
@@ -131,6 +131,28 @@ export function createHands(scene) {
   const right = buildHand('R');
   const left = buildHand('L');
   scene.add(right.root); scene.add(left.root);
+  scene.add(right.limb); scene.add(left.limb);
+  const UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+  const sh = new THREE.Vector3(), el = new THREE.Vector3(), dir = new THREE.Vector3();
+  function stretch(m, from, to) {
+    dir.subVectors(to, from); const len = dir.length();
+    m.position.copy(from).addScaledVector(dir, 0.5); m.scale.set(1, len, 1);
+    m.quaternion.setFromUnitVectors(UP, dir.normalize());
+  }
+  function poseArm(h, cam) {
+    const k = h.root.scale.x;
+    cam.updateMatrixWorld();
+    sh.set(h.s * 0.46, -0.78, -0.5).applyMatrix4(cam.matrixWorld);
+    const wrist = h.root.position;
+    el.lerpVectors(wrist, sh, 0.5); el.y = Math.max(el.y - 0.04, 1.03); // 조리대(0.92) 아래로 파묻히지 않게
+    dir.set(h.s * 0.15, -0.04, 0).applyQuaternion(cam.quaternion); el.add(dir);
+    for (const m of [h.fore, h.upper]) m.userData.k = k;
+    stretch(h.fore, wrist, el); h.fore.scale.x = h.fore.scale.z = k;
+    h.elbow.position.copy(el); h.elbow.scale.setScalar(k);
+    h.cf.position.copy(el); h.cf.scale.setScalar(k);
+    h.cf.quaternion.setFromUnitVectors(Z, dir.subVectors(el, wrist).normalize());
+    stretch(h.upper, el, sh); h.upper.scale.x = h.upper.scale.z = k;
+  }
   // 왼손에는 국자 없음 (쟁반/컵 보조)
   const damp = (cur, tgt, k) => cur + (tgt - cur) * k;
 
@@ -156,6 +178,7 @@ export function createHands(scene) {
   function update(dt, camera, rt, lt) {
     apply(right, dt, camera, rt);
     apply(left, dt, camera, lt);
+    poseArm(right, camera); poseArm(left, camera);
   }
 
   function state() {
