@@ -4,11 +4,9 @@ import * as Game from './game.js';
 import { createWorld } from './world.js';
 import { createAudio } from './audio.js';
 import { createUI } from './ui.js';
-import { createActions } from './actions.js';
 
 const canvas = document.getElementById('gl');
 const G = Game.newGame();
-let leaveUntil = 0;
 const world = createWorld(canvas);
 const audio = createAudio();
 const ui = createUI({
@@ -16,11 +14,7 @@ const ui = createUI({
   onPractice: () => startMode('practice'),
   onRetry: () => startMode('day'),
   onNextDay: () => { audio.unlock(); audio.play('click'); Game.startDay(G, Math.min(5, G.day + 1)); resetCtl(); ui.showSettle(false); },
-  onHome: () => {
-    // 영업 중에는 실수로 나가지 않게 한 번 더 누르게 한다
-    if (G.mode === 'day' && performance.now() > leaveUntil) { leaveUntil = performance.now() + 5000; ui.flashHint('한 번 더 누르면 영업을 그만두고 나가요', 5000); return; }
-    goHome();
-  },
+  onHome: () => goHome(),
   onMute: () => { audio.unlock(); audio.setMute(!audio.isMuted()); ui.setMuteIcon(audio.isMuted()); if (!audio.isMuted()) audio.play('click'); },
 });
 
@@ -52,10 +46,6 @@ function goHome() {
   Game.goLobby(G); resetCtl();
   ui.showSettle(false); ui.showHUD(false); ui.setBest(G.records); ui.showLobby(true);
 }
-
-const updateActions = createActions(document.getElementById('actions'), G, ctl);
-// 아래 카드를 누르면 그 화구 앞으로 옮겨간다
-for (const c of document.querySelectorAll('#dock .card')) c.addEventListener('click', () => { if (activeMode()) { G.focus = c.dataset.st; audio.unlock(); audio.play('click'); } });
 
 // ---------------- 포인터 입력 ----------------
 function setPtr(e) {
@@ -234,7 +224,6 @@ function frame(ts) {
   // 프레임 내 이벤트(주로 입력 결과)와 게임 진행 결과를 반영
   drainEvents();
   if (world.layoutDirty) { /* reserved */ }
-  updateActions(dt);
   world.update(dt, G, ctl, t);
   ui.update(G, world, ctl);
   updateAudioLoops();

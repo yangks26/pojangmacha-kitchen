@@ -232,11 +232,11 @@ export function stepInfo(G, key) {
   const a = st.anim;
   if (key === 'tteok') {
     switch (st.step) {
-      case 'ingredients': { const n = countAdded(st); return { step: '① 재료 넣기', detail: `${n}/3`, pct: n / 3, hint: `아래 버튼으로 떡·어묵·파를 넣어요 (${n}/3)` }; }
-      case 'sauce': return { step: '② 소스 붓기', detail: a ? '붓는 중…' : '대기', pct: a ? a.t / a.dur : 0, hint: '소스 붓기 버튼을 눌러요' };
-      case 'stir': return { step: '③ 휘젓기', detail: `${Math.round(st.stir * 100)}%`, pct: st.stir, hint: '버튼을 꾹 누르거나 철판을 빙글빙글 문질러요' };
-      case 'plate': return { step: '④ 접시에 담기', detail: '다 됐어요', pct: 1, hint: '접시에 담기 버튼을 눌러요' };
-      case 'plated': return { step: '⑤ 서빙', detail: '떡볶이 완성', pct: 1, ready: true, hint: '손님에게 내기 버튼을 눌러요!' };
+      case 'ingredients': { const n = countAdded(st); return { step: '① 재료 넣기', detail: `${n}/3`, pct: n / 3, hint: `떡·어묵·파 통을 탭해서 철판에 넣어요 (${n}/3)` }; }
+      case 'sauce': return { step: '② 소스 붓기', detail: a ? '붓는 중…' : '대기', pct: a ? a.t / a.dur : 0, hint: '빨간 소스 그릇을 탭해서 부어요' };
+      case 'stir': return { step: '③ 휘젓기', detail: `${Math.round(st.stir * 100)}%`, pct: st.stir, hint: '철판 위를 드래그해서 빙글빙글 휘저어요' };
+      case 'plate': return { step: '④ 접시에 담기', detail: '다 됐어요', pct: 1, hint: '철판에서 접시로 드래그해 국자로 퍼 담아요' };
+      case 'plated': return { step: '⑤ 서빙', detail: '떡볶이 완성', pct: 1, ready: true, hint: '떡볶이 접시를 손님에게 드래그!' };
     }
   }
   if (key === 'fish') {
@@ -245,11 +245,11 @@ export function stepInfo(G, key) {
     if (a && a.kind === 'cup') return { step: '③ 종이컵에 담기', detail: '…', pct: a.t / a.dur, hint: '꼬치를 컵에 담는 중…' };
     if (a && a.kind === 'broth') return { step: '④ 육수 붓기', detail: '…', pct: a.t / a.dur, hint: '국자로 육수를 붓는 중…' };
     switch (st.step) {
-      case 'empty': return { step: '① 꼬치 꺼내기', detail: '대기', pct: 0, hint: '버튼을 눌러 어묵 꼬치를 담가요' };
-      case 'cooking': return { step: '② 익히기', detail: `${Math.round(clamp(st.doneness, 0, 1.3) * 100)}%`, pct: clamp(st.doneness, 0, 1), hint: '버튼에 “지금 건지기”가 뜨면 눌러요' };
-      case 'lifted': return { step: '③ 종이컵에 담기', detail: '꼬치 들고 있음', pct: 1, hint: '종이컵에 담기 버튼을 눌러요' };
-      case 'in_cup': return { step: '④ 육수 붓기', detail: '대기', pct: 1, hint: '육수 붓기 버튼을 눌러요' };
-      case 'plated': return { step: '⑤ 서빙', detail: '어묵탕 완성', pct: 1, ready: true, hint: '손님에게 내기 버튼을 눌러요!' };
+      case 'empty': return { step: '① 꼬치 꺼내기', detail: '대기', pct: 0, hint: '어묵 꼬치 통을 탭해서 솥에 담가요' };
+      case 'cooking': return { step: '② 익히기', detail: `${Math.round(clamp(st.doneness, 0, 1.3) * 100)}%`, pct: clamp(st.doneness, 0, 1), hint: '초록 구간에서 솥을 탭(또는 위로 드래그)해 건져요' };
+      case 'lifted': return { step: '③ 종이컵에 담기', detail: '꼬치 들고 있음', pct: 1, hint: '종이컵을 탭해서 꼬치를 담아요' };
+      case 'in_cup': return { step: '④ 육수 붓기', detail: '대기', pct: 1, hint: '솥에서 종이컵으로 드래그해 국자로 육수를 부어요' };
+      case 'plated': return { step: '⑤ 서빙', detail: '어묵탕 완성', pct: 1, ready: true, hint: '어묵 종이컵을 손님에게 드래그!' };
     }
   }
   if (key === 'fry') {
@@ -258,12 +258,12 @@ export function stepInfo(G, key) {
     if (a && a.kind === 'lift') return { step: '꼬치 건지기', detail: '…', pct: a.t / a.dur, hint: '채반으로 건져올리는 중…' };
     if (a && a.kind === 'plate') return { step: '⑤ 접시에 담기', detail: '…', pct: a.t / a.dur, hint: '접시에 담는 중…' };
     switch (st.step) {
-      case 'empty': return { step: '① 재료 고르기', detail: '대기', pct: 0, hint: '“주문” 표시가 붙은 재료를 골라요' };
-      case 'coated': return { step: '② 기름에 넣기', detail: '반죽 완료', pct: 1, hint: '기름에 넣기 버튼을 눌러요' };
-      case 'frying': return { step: '③ 튀기기', detail: `${Math.round(clamp(st.doneness, 0, 1.3) * 100)}%`, pct: clamp(st.doneness, 0, 1), hint: '버튼에 “지금 건지기”가 뜨면 눌러요' };
-      case 'shaking': return { step: '④ 기름 털기', detail: `${st.shakes}/${TUNE.shakesNeeded}`, pct: st.shakes / TUNE.shakesNeeded, hint: '기름 털기 버튼을 세 번 눌러요' };
-      case 'drained': return { step: '⑤ 접시에 담기', detail: '기름 털기 완료', pct: 1, hint: '접시에 담기 버튼을 눌러요' };
-      case 'plated': return { step: '⑥ 서빙', detail: '튀김 완성', pct: 1, ready: true, hint: '손님에게 내기 버튼을 눌러요!' };
+      case 'empty': return { step: '① 재료 고르기', detail: '대기', pct: 0, hint: '주문한 재료(김말이·오징어·만두)를 탭해요' };
+      case 'coated': return { step: '② 기름에 넣기', detail: '반죽 완료', pct: 1, hint: '튀김솥을 탭해서 기름에 넣어요' };
+      case 'frying': return { step: '③ 튀기기', detail: `${Math.round(clamp(st.doneness, 0, 1.3) * 100)}%`, pct: clamp(st.doneness, 0, 1), hint: '초록 구간에서 솥을 탭(또는 위로 드래그)해 건져요' };
+      case 'shaking': return { step: '④ 기름 털기', detail: `${st.shakes}/${TUNE.shakesNeeded}`, pct: st.shakes / TUNE.shakesNeeded, hint: '솥을 좌우로 드래그하거나 탭해서 채반을 흔들어요' };
+      case 'drained': return { step: '⑤ 접시에 담기', detail: '기름 털기 완료', pct: 1, hint: '접시를 탭해서 튀김을 담아요' };
+      case 'plated': return { step: '⑥ 서빙', detail: '튀김 완성', pct: 1, ready: true, hint: '튀김 접시를 손님에게 드래그!' };
     }
   }
   return { step: '', detail: '', pct: 0, hint: '' };

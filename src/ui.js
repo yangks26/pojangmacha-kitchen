@@ -159,8 +159,6 @@ export function createUI(h) {
       c.bar.style.width = Math.round(Math.max(0, Math.min(1, info.pct)) * 100) + '%';
       c.el.classList.toggle('active', G.focus === k);
       c.el.classList.toggle('ready', !!info.ready);
-      const s = G.stations[k];
-      c.el.classList.toggle('alarm', (s.step === 'cooking' || s.step === 'frying') && s.doneness >= 0.7);
     }
 
     // 힌트 한 줄

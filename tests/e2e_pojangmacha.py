@@ -436,8 +436,7 @@ def test_day_flow(browser, base, shots, tag):
     P.click("#btnNextDay")
     P.wait_for_function("() => __pk.G.mode === 'day' && __pk.G.day === 2", timeout=5000)
     check("다음 날 → 2일차 7건 주문", W.ev("() => __pk.G.stats.ordered") == 7)
-    # 영업 중에는 두 번 눌러야 나간다 (가상 GPU는 느려서 한 번에 호출)
-    W.ev("() => { const b = document.getElementById('btnHome'); b.click(); b.click(); }")
+    P.click("#btnHome")
     P.wait_for_timeout(200)
     check("로비 복귀 + 최고 기록 표시", P.is_visible("#lobby") and "최고 매출" in P.inner_text("#lobbyBest"), P.inner_text("#lobbyBest"))
     cerr = [e for e in W.console_err if "GPU stall" not in e]
