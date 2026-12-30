@@ -235,3 +235,9 @@ h2 { margin: 4px 0 4px; font-family: var(--f-disp); font-weight: 400; font-size:
   .b-ico, .b-ico svg { width: 20px; height: 20px; }
   .b-name { font-size: 11px; }
 }
+
+/* 화구 카드: 누르면 그 화구 재료통이 나온다 */
+#dock .card { pointer-events: auto; cursor: pointer; }
+.card.alarm { border-color: var(--red); animation: alarm .6s ease-in-out infinite alternate; }
+@keyframes alarm { to { background: rgba(120, 30, 16, .95); } }
+.cardName { font-size: 13px; }

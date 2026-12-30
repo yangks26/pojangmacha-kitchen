@@ -7,6 +7,7 @@ import { createUI } from './ui.js';
 
 const canvas = document.getElementById('gl');
 const G = Game.newGame();
+let leaveUntil = 0;
 const world = createWorld(canvas);
 const audio = createAudio();
 const ui = createUI({
@@ -14,7 +15,11 @@ const ui = createUI({
   onPractice: () => startMode('practice'),
   onRetry: () => startMode('day'),
   onNextDay: () => { audio.unlock(); audio.play('click'); Game.startDay(G, Math.min(5, G.day + 1)); resetCtl(); ui.showSettle(false); },
-  onHome: () => goHome(),
+  onHome: () => {
+    // 영업 중에는 실수로 나가지 않게 한 번 더 누르게 한다
+    if (G.mode === 'day' && performance.now() > leaveUntil) { leaveUntil = performance.now() + 5000; ui.flashHint('한 번 더 누르면 영업을 그만두고 나가요', 5000); return; }
+    goHome();
+  },
   onMute: () => { audio.unlock(); audio.setMute(!audio.isMuted()); ui.setMuteIcon(audio.isMuted()); if (!audio.isMuted()) audio.play('click'); },
 });
 
@@ -22,7 +27,8 @@ const ctl = {
   inside: false, ptr: { x: 0, y: 0 }, ndc: { x: 0, y: 0 }, ptrWorld: null,
   down: false, downPtr: { x: 0, y: 0 }, downHit: null, downSt: null, moveDist: 0,
   hoverKey: null,
-  mode: null, // stir | scoopDrag | brothDrag | liftDrag | shake | carry
+  pick: null,
+  mode: null, // pick | stir | scoopDrag | brothDrag | liftDrag | shake | carry
   carry: null, carryPos: null,
   stirLast: 0, stirAngle: 0,
   shakeAcc: 0, shakeSign: 0,
@@ -32,7 +38,7 @@ let lastPtr = { x: 0, y: 0 };
 let readyFlag = false;
 
 function activeMode() { return G.mode === 'day' || G.mode === 'practice'; }
-function resetCtl() { ctl.mode = null; ctl.down = false; ctl.carry = null; ctl.carryPos = null; ctl.hoverKey = null; ctl.hoverSlot = -1; ctl.downHit = null; ctl.downSt = null; }
+function resetCtl() { ctl.mode = null; ctl.pick = null; ctl.down = false; ctl.carry = null; ctl.carryPos = null; ctl.hoverKey = null; ctl.hoverSlot = -1; ctl.downHit = null; ctl.downSt = null; }
 
 function startMode(mode) {
   audio.unlock(); audio.play('click');
@@ -46,6 +52,9 @@ function goHome() {
   Game.goLobby(G); resetCtl();
   ui.showSettle(false); ui.showHUD(false); ui.setBest(G.records); ui.showLobby(true);
 }
+
+// 아래 카드를 누르면 그 화구의 재료통을 꺼낸다
+for (const c of document.querySelectorAll('#dock .card')) c.addEventListener('click', () => { if (activeMode()) { G.focus = c.dataset.st; audio.unlock(); audio.play('click'); } });
 
 // ---------------- 포인터 입력 ----------------
 function setPtr(e) {
@@ -80,7 +89,11 @@ function onDown(e) {
   const T = G.stations.tteok, F = G.stations.fish, R = G.stations.fry;
   const stKey = ctl.downSt;
   const sub = hit.slice(hit.indexOf(':') + 1);
-  if (stKey === 'tteok' && sub === 'plate' && T.step === 'plated') { ctl.mode = 'carry'; ctl.carry = 'tteok'; }
+  const fromTub = (stKey === 'tteok' && ((sub.startsWith('tray:') && T.step === 'ingredients' && !T.added[sub.slice(5)]) || (sub === 'sauce' && T.step === 'sauce')) && !T.anim)
+    || (stKey === 'fish' && sub === 'tray' && F.step === 'empty' && !F.anim)
+    || (stKey === 'fry' && sub.startsWith('tray:') && R.step === 'empty' && !R.anim);
+  if (fromTub) { ctl.mode = 'pick'; ctl.pick = hit; G.focus = stKey; audio.play('pick'); }
+  else if (stKey === 'tteok' && sub === 'plate' && T.step === 'plated') { ctl.mode = 'carry'; ctl.carry = 'tteok'; }
   else if (stKey === 'fish' && sub === 'cup' && F.step === 'plated') { ctl.mode = 'carry'; ctl.carry = 'fish'; }
   else if (stKey === 'fry' && sub === 'plate' && R.step === 'plated') { ctl.mode = 'carry'; ctl.carry = 'fry'; }
   else if (stKey === 'tteok' && sub === 'pan' && T.step === 'stir' && !T.anim) {
@@ -147,9 +160,16 @@ function onUp(e) {
   const mode = ctl.mode;
   const hitNow = world.pick(ctl.ptr.x, ctl.ptr.y);
   const tap = ctl.moveDist < 14;
-  if (mode === 'carry') {
+  if (mode === 'pick') {
+    ctl.mode = null;
+    if (tap) ui.popup(ctl.pick.startsWith('fish') ? 'fish.tray' : ctl.pick.replace(/:/g, '.'), '잡은 채로 냄비까지 끌어다 넣어요', 'info');
+    else if (world.dropOK(ctl.pick, ctl.ptr.x, ctl.ptr.y)) { world.markDrop(ctl.ptrWorld); Game.tap(G, ctl.pick); }
+    ctl.pick = null;
+  } else if (mode === 'carry') {
     const slot = world.slotAt(ctl.ptr.x, ctl.ptr.y);
-    Game.serveTo(G, ctl.carry, slot);
+    const bin = world.screenOf('trash.' + ctl.carry);
+    if (world.pick(ctl.ptr.x, ctl.ptr.y) === 'trash:' + ctl.carry || (slot < 0 && bin && [0, 1, 2].every((i) => Game.platedMatches(G, i) !== ctl.carry) && Math.hypot(ctl.ptr.x - bin.x, ctl.ptr.y - bin.y) < 60)) { G.stations[ctl.carry] = Game.newStation(ctl.carry); audio.play('drop'); }
+    else Game.serveTo(G, ctl.carry, slot);
     ctl.carry = null; ctl.carryPos = null; ctl.mode = null; ctl.hoverSlot = -1;
   } else if (mode === 'scoopDrag') {
     ctl.mode = null;
@@ -166,11 +186,12 @@ function onUp(e) {
   } else if (mode === 'stir') {
     ctl.mode = null;
   } else if (tap) {
-    if (hitNow) Game.tap(G, hitNow); else if (ctl.downHit) Game.tap(G, ctl.downHit);
+    const target = hitNow || ctl.downHit;
+    if (target) { const k = target.split(':')[0]; if (G.stations[k]) G.focus = k; Game.tap(G, target); }
   }
   ctl.down = false; ctl.downHit = null; ctl.downSt = null;
 }
-function onCancel() { ctl.down = false; ctl.mode = null; ctl.carry = null; ctl.carryPos = null; ctl.downHit = null; ctl.downSt = null; }
+function onCancel() { ctl.down = false; ctl.mode = null; ctl.pick = null; ctl.carry = null; ctl.carryPos = null; ctl.downHit = null; ctl.downSt = null; }
 
 canvas.addEventListener('pointerdown', onDown);
 canvas.addEventListener('pointermove', onMove);

@@ -1,5 +1,6 @@
 // 🍢 포장마차 주방 — 1인칭 양손 3D 리그 (팔뚝·손목·손바닥·손가락 마디 + 국자 도구)
 import * as THREE from '../vendor/three.module.min.js';
+import { makeHandPoses, CURLS } from './handmesh.js';
 
 const SKIN = 0xd9976c;
 const SLEEVE = 0x27324e;
@@ -14,27 +15,6 @@ const _e = new THREE.Euler();
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 
-function makeFinger(r, lens, mat) {
-  const base = new THREE.Group();
-  const joints = [];
-  let parent = base;
-  for (const L of lens) {
-    const j = new THREE.Group();
-    parent.add(j);
-    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, L, 3, 8), mat);
-    m.rotation.x = Math.PI / 2;
-    m.position.z = -L / 2;
-    j.add(m);
-    const next = new THREE.Group();
-    next.position.z = -L;
-    j.add(next);
-    joints.push(j);
-    parent = next;
-  }
-  base.userData.joints = joints;
-  return base;
-}
-
 function buildHand(side) {
   const s = side === 'R' ? 1 : -1;
   const root = new THREE.Group();
@@ -46,45 +26,15 @@ function buildHand(side) {
   // 팔: 어깨(화면 밖) → 팔꿈치 → 손목. 손 자세와 따로 움직인다
   const limb = new THREE.Group();
   const seg = (rTop, rBot, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, 1, 18, 1, true), mat); m.frustumCulled = false; limb.add(m); return m; };
-  const fore = seg(0.023, 0.036, skin);
+  const fore = seg(0.037, 0.0275, skin);
   const upper = seg(0.043, 0.056, sleeve);
   const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), sleeve); limb.add(elbow);
   const cf = new THREE.Mesh(new THREE.TorusGeometry(0.039, 0.009, 8, 20), cuff); limb.add(cf);
 
-  // 손목
-  const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 10), skin);
-  wrist.scale.set(1.0, 0.86, 1.1); root.add(wrist);
-  // 손바닥 (납작한 타원체)
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), skin);
-  palm.scale.set(0.90, 0.36, 1.02); palm.position.set(0, -0.002, -0.062); root.add(palm);
-  // 손등 볼록
-  const back = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 8), skinD);
-  back.scale.set(1.0, 0.34, 1.05); back.position.set(0, 0.012, -0.05); root.add(back);
-
-  // 손가락 4개: 오른손은 엄지가 -X 쪽
-  const defs = [
-    { x: -s * 0.029, lens: [0.034, 0.025, 0.021], r: 0.0086, splay: s * -0.10, z: -0.102 },
-    { x: -s * 0.010, lens: [0.038, 0.028, 0.023], r: 0.0090, splay: s * -0.02, z: -0.106 },
-    { x: s * 0.010, lens: [0.035, 0.026, 0.021], r: 0.0085, splay: s * 0.05, z: -0.103 },
-    { x: s * 0.028, lens: [0.028, 0.021, 0.018], r: 0.0076, splay: s * 0.13, z: -0.097 },
-  ];
-  const fingers = [];
-  for (const d of defs) {
-    const f = makeFinger(d.r, d.lens, skin);
-    f.position.set(d.x, -0.004, d.z);
-    f.userData.splay = d.splay;
-    root.add(f);
-    // 손가락 뿌리 마디 뼛조각
-    const kn = new THREE.Mesh(new THREE.SphereGeometry(d.r * 1.25, 8, 6), skinD);
-    kn.position.copy(f.position); kn.position.y += 0.003; root.add(kn);
-    fingers.push(f);
-  }
-  // 엄지 (두 마디)
-  const thumb = makeFinger(0.0098, [0.030, 0.024], skin);
-  thumb.position.set(-s * 0.040, -0.008, -0.030);
-  thumb.rotation.y = -s * 0.92;
-  thumb.rotation.z = s * 0.25;
-  root.add(thumb);
+  // 손: 자세별로 이어진 피부 메쉬를 만들어 두고 쥐는 정도에 맞춰 바꿔 보여준다
+  const poses = makeHandPoses(s < 0);
+  for (const p of poses) root.add(p);
+  poses[1].visible = true;
 
   // 도구 장착 그룹 (오른손에만 실제 사용)
   const tools = {};
@@ -111,20 +61,13 @@ function buildHand(side) {
   const bowlLocal = {};
   for (const k in anchors) bowlLocal[k] = anchors[k].position.clone().add(tools[k].position);
 
-  return { side, root, limb, fore, upper, elbow, cf, s, fingers, thumb, tools, anchors, bowlLocal, grip, gripCur: 0.35, tool: null, pose: 'idle' };
+  return { side, root, limb, fore, upper, elbow, cf, s, poses, tools, anchors, bowlLocal, grip, gripCur: 0.35, tool: null, pose: 'idle' };
 }
 
 function applyCurl(h, c) {
-  for (const f of h.fingers) {
-    const j = f.userData.joints;
-    j[0].rotation.x = -0.10 - 1.02 * c;
-    j[1].rotation.x = -1.08 * c;
-    j[2].rotation.x = -0.70 * c;
-    f.rotation.y = (f.userData.splay || 0) * (1 - 0.45 * c);
-  }
-  const tj = h.thumb.userData.joints;
-  tj[0].rotation.x = -0.18 - 0.62 * c;
-  tj[1].rotation.x = -0.95 * c;
+  let best = 0;
+  CURLS.forEach((v, i) => { if (Math.abs(v - c) < Math.abs(CURLS[best] - c)) best = i; });
+  h.poses.forEach((p, i) => { p.visible = i === best; });
 }
 
 export function createHands(scene) {

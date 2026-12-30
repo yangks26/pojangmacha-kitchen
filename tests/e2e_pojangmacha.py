@@ -74,6 +74,19 @@ class PageWrap:
         p = self.ev("(k) => __pk.debug.anchor(k)", key)
         return p["x"], p["y"]
 
+    def put(self, key):
+        # 재료통에서 잡아 냄비로 끌어다 넣는다 (다른 메뉴 통은 아래 카드로 먼저 꺼낸다)
+        st = key.split(".")[0]
+        if self.P.evaluate("() => __pk.G.focus") != st:
+            self.P.click('#dock [data-st="%s"]' % st)
+        x, y = self.A(key)
+        self.P.mouse.move(x, y)
+        self.P.mouse.down()
+        tx, ty = self.A({"tteok": "tteok.pan", "fish": "fish.pot", "fry": "fry.batter"}[st])
+        self.P.mouse.move(tx, ty, steps=4)
+        self.P.wait_for_timeout(120)
+        self.P.mouse.up()
+
     def click_key(self, key):
         x, y = self.A(key)
         self.P.mouse.move(x, y)
@@ -154,12 +167,12 @@ def wait_cook_ready(W, key):
 
 def flow_tteok(W, slot=0, shot_prefix=None):
     P = W.P
-    W.click_key("tteok.tray.rice")
+    W.put("tteok.tray.rice")
     P.wait_for_function("() => __pk.G.stations.tteok.added.rice === true", timeout=3000)
-    W.click_key("tteok.tray.fish")
-    W.click_key("tteok.tray.onion")
+    W.put("tteok.tray.fish")
+    W.put("tteok.tray.onion")
     P.wait_for_function("() => __pk.G.stations.tteok.step === 'sauce'", timeout=3000)
-    W.click_key("tteok.sauce")
+    W.put("tteok.sauce")
     wait_step(W, "tteok", "stir", boost=6.0)
 
     cx, cy = W.A("tteok.pan")
@@ -191,7 +204,7 @@ def flow_tteok(W, slot=0, shot_prefix=None):
 
 def flow_fish(W, slot=1, shot_prefix=None):
     P = W.P
-    W.click_key("fish.tray")
+    W.put("fish.tray")
     wait_step(W, "fish", "cooking", boost=4.0, no_anim=False)
     wait_cook_ready(W, "fish")
     if shot_prefix:
@@ -216,7 +229,7 @@ def flow_fish(W, slot=1, shot_prefix=None):
 
 def flow_fry(W, slot=2, variant="gimmari", shot_prefix=None):
     P = W.P
-    W.click_key("fry.tray." + variant)
+    W.put("fry.tray." + variant)
     wait_step(W, "fry", "coated", boost=5.0)
     W.click_key("fry.fryer")
     wait_step(W, "fry", "frying", boost=5.0)
@@ -436,7 +449,7 @@ def test_day_flow(browser, base, shots, tag):
     P.click("#btnNextDay")
     P.wait_for_function("() => __pk.G.mode === 'day' && __pk.G.day === 2", timeout=5000)
     check("다음 날 → 2일차 7건 주문", W.ev("() => __pk.G.stats.ordered") == 7)
-    P.click("#btnHome")
+    W.ev("() => { const b = document.getElementById('btnHome'); b.click(); b.click(); }")
     P.wait_for_timeout(200)
     check("로비 복귀 + 최고 기록 표시", P.is_visible("#lobby") and "최고 매출" in P.inner_text("#lobbyBest"), P.inner_text("#lobbyBest"))
     cerr = [e for e in W.console_err if "GPU stall" not in e]
@@ -457,7 +470,7 @@ def test_live(browser, base, shots):
     W.shot("02_live_kitchen_desktop.png")
 
     # 라이브 '조리·양손 액션' 스크린샷: 어묵 꼬치를 솥에 담그고 손이 솥 위에서 익힘 게이지를 가리키는 순간
-    W.click_key("fish.tray")
+    W.put("fish.tray")
     P.wait_for_function("() => __pk.G.stations.fish.step === 'cooking'", timeout=4000)
     P.wait_for_function("() => __pk.G.stations.fish.doneness >= 0.15", timeout=12000)
     P.mouse.move(*W.A("fish.pot"))

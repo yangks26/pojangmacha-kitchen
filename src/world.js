@@ -1,5 +1,6 @@
 // 🍢 포장마차 주방 시뮬레이터 — Three.js 1인칭 3D 포차 주방 씬 + 양손·도구·이펙트
 import * as THREE from '../vendor/three.module.min.js';
+import { platedMatches } from './game.js';
 import { createHands } from './hands.js';
 import { TUNE, FRY_VARIANTS, TTEQ_ING } from './config.js';
 
@@ -16,9 +17,9 @@ const LAYOUTS = {
     scale: 1.0, custX: [-0.72, 0, 0.72], custZ: -1.58, custScale: 1.0, handScale: 1.18,
   },
   portrait: {
-    cam: [0, 2.02, 0.52], look: [0, 0.95, -0.90], fov: 74,
+    cam: [0, 2.02, 0.52], look: [0, 0.93, -0.90], fov: 64,
     st: { tteok: [-0.23, -0.68], fish: [0, -1.06], fry: [0.23, -0.68] },
-    scale: 0.60, custX: [-0.30, 0, 0.30], custZ: -1.50, custScale: 0.86, handScale: 0.92,
+    scale: 0.60, custX: [-0.30, 0, 0.30], custZ: -1.50, custScale: 0.86, handScale: 1.14,
   },
 };
 
@@ -290,30 +291,7 @@ export function createWorld(canvas) {
     }
     riceG.visible = false; fishG.visible = false; onionG.visible = false;
     // 재료 통 3개
-    const trayZ = { rice: 0.16, fish: 0.0, onion: -0.16 };
-    const trayX = -0.32;
-    function mkTray(item) {
-      const z = trayZ[item];
-      const tg = new THREE.Group(); tg.position.set(trayX, 0, z); g.add(tg);
-      tg.add(M(new THREE.CylinderGeometry(0.078, 0.066, 0.028, 22), std(0x6b4726, { rough: 0.82 }), 0, 0.014, 0));
-      tg.add(M(new THREE.CylinderGeometry(0.07, 0.064, 0.008, 22), std(0x8f6338, { rough: 0.8 }), 0, 0.031, 0));
-      if (item === 'rice') {
-        for (let i = 0; i < 5; i++) { const m = M(new THREE.CylinderGeometry(0.016, 0.016, 0.075, 8), std(0xf5eedc, { rough: 0.45 }), Math.cos(i * 1.9) * 0.028, 0.045, Math.sin(i * 1.9) * 0.028); m.rotation.set(Math.PI / 2 + 0.2 * i, i * 1.1, 0.6 * i); tg.add(m); }
-      } else if (item === 'fish') {
-        for (let i = 0; i < 3; i++) { const m = M(new THREE.CylinderGeometry(0.036, 0.036, 0.008, 3), std(0xe4b76e, { rough: 0.55 }), (i - 1) * 0.035, 0.043 + i * 0.008, (i % 2) * 0.02 - 0.01); m.rotation.set(0.1, i * 0.8, 0.12); tg.add(m); }
-      } else {
-        for (let i = 0; i < 6; i++) { const m = M(new THREE.CylinderGeometry(0.007, 0.007, 0.05, 6), std(0x5ab53e, { rough: 0.5 }), Math.cos(i * 1.6) * 0.03, 0.044, Math.sin(i * 1.6) * 0.03); m.rotation.set(Math.PI / 2 + 0.3 * i, i * 0.7, 0.4 * i); tg.add(m); }
-      }
-      anchor('tray.' + item, trayX, 0.03, z);
-      proxy(g, 'tteok:tray:' + item, trayX, 0.05, z, 0.088, 0.07);
-    }
-    mkTray('rice'); mkTray('fish'); mkTray('onion');
-    // 소스 그릇
-    const bowl = new THREE.Group(); bowl.position.set(0.32, 0, 0.02); g.add(bowl);
-    bowl.add(M(new THREE.CylinderGeometry(0.088, 0.058, 0.058, 22), std(0x7e221a, { rough: 0.55 }), 0, 0.029, 0));
-    const bowlSauce = M(new THREE.CircleGeometry(0.078, 22), std(0xc22a1a, { rough: 0.22 }), 0, 0.059, 0); bowlSauce.rotation.x = -Math.PI / 2; bowl.add(bowlSauce);
-    anchor('sauce', 0.32, 0.06, 0.02);
-    proxy(g, 'tteok:sauce', 0.32, 0.08, 0.02, 0.10, 0.07);
+    const bowl = new THREE.Group(); g.add(bowl);
     // 접시 + 떡볶이 더미
     const plate = new THREE.Group(); plate.position.set(0, 0, 0.46); g.add(plate);
     plate.add(M(new THREE.CylinderGeometry(0.128, 0.10, 0.018, 28), std(0xf2eee5, { rough: 0.35 }), 0, 0.009, 0));
@@ -335,7 +313,7 @@ export function createWorld(canvas) {
     proxy(g, 'tteok:pan', 0, 0.09, 0, 0.285, 0.11);
     // 소스 물줄기
     const stream = M(new THREE.CylinderGeometry(0.011, 0.013, 1, 8), basic(0xc8281a), 0, 0.2, 0); stream.visible = false; g.add(stream);
-    return { g, A, fire, glowRing, sauce, sauceMat, swirl, swirl2, swirlMat, riceG, fishG, onionG, whiteMat, fishMat, onionMat, plate, pile, bowl, stream, trayX, trayZ };
+    return { g, A, fire, glowRing, sauce, sauceMat, swirl, swirl2, swirlMat, riceG, fishG, onionG, whiteMat, fishMat, onionMat, plate, pile, bowl, stream };
   }
 
   // ---- 어묵탕 솥 ----
@@ -374,12 +352,6 @@ export function createWorld(canvas) {
       sg.userData.cakeMat = cm;
       return sg;
     }
-    // 꼬치 통 (왼쪽 앞)
-    const tray = new THREE.Group(); tray.position.set(-0.27, 0, 0.30); g.add(tray);
-    tray.add(M(new THREE.CylinderGeometry(0.085, 0.075, 0.04, 22), std(0x6b4726, { rough: 0.82 }), 0, 0.02, 0));
-    for (let i = 0; i < 4; i++) { const s = makeSkewer(); s.position.set(-0.04 + (i % 2) * 0.05, 0.03, -0.02 + (i % 3) * 0.025); s.rotation.set(0.5, 0, -0.45 + i * 0.28); tray.add(s); }
-    anchor('tray', -0.27, 0.05, 0.30);
-    proxy(g, 'fish:tray', -0.27, 0.07, 0.30, 0.105, 0.08);
     // 종이컵
     const cup = new THREE.Group(); cup.position.set(0.27, 0, 0.30); g.add(cup);
     cup.add(M(new THREE.CylinderGeometry(0.05, 0.037, 0.11, 22), std(0xf3e7d0, { rough: 0.75 }), 0, 0.055, 0));
@@ -402,7 +374,7 @@ export function createWorld(canvas) {
     restLadle.add(M(new THREE.CylinderGeometry(0.007, 0.008, 0.26, 8), std(0x8a6a44, { rough: 0.55 }), 0, 0.13, 0));
     restLadle.add(M(new THREE.SphereGeometry(0.04, 14, 8, 0, TAU, Math.PI / 2, Math.PI / 2), std(0xcfd6de, { rough: 0.3, metal: 0.85 }), 0, 0.0, 0));
     const stream = M(new THREE.CylinderGeometry(0.010, 0.012, 1, 8), basic(0xe8a23a, { transparent: true, opacity: 0.62 }), 0, 0.2, 0); stream.visible = false; g.add(stream);
-    return { g, A, fire, glowRing, broth, brothMat, bubbles, bubs, tray, cup, cupBroth, skewer, stream, restLadle };
+    return { g, A, fire, glowRing, broth, brothMat, bubbles, bubs, cup, cupBroth, skewer, stream, restLadle };
   }
 
   // ---- 튀김솥 ----
@@ -435,24 +407,6 @@ export function createWorld(canvas) {
     basket.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.11, 8), std(0x3a2a1c, { rough: 0.8 }), 0.285, 0.20, 0));
     const basketHandleLocal = new THREE.Vector3(0.285, 0.20, 0);
     // 재료 통 3개 (오른쪽)
-    const trayX = 0.32;
-    const trayZ = { gimmari: 0.16, ojingeo: 0.0, mandu: -0.16 };
-    function mkTray(item) {
-      const z = trayZ[item];
-      const tg = new THREE.Group(); tg.position.set(trayX, 0, z); g.add(tg);
-      tg.add(M(new THREE.CylinderGeometry(0.08, 0.066, 0.026, 22), std(0x6b4726, { rough: 0.82 }), 0, 0.013, 0));
-      tg.add(M(new THREE.CylinderGeometry(0.071, 0.064, 0.008, 22), std(0x8f6338, { rough: 0.8 }), 0, 0.03, 0));
-      if (item === 'gimmari') {
-        for (let i = 0; i < 3; i++) { const m = M(new THREE.CylinderGeometry(0.015, 0.015, 0.10, 8), std(0x1d2b20, { rough: 0.6 }), (i - 1) * 0.034, 0.042, (i % 2) * 0.022 - 0.01); m.rotation.set(Math.PI / 2, 0.5 * i, 0.3 * i); tg.add(m); const cap = M(new THREE.CylinderGeometry(0.011, 0.011, 0.004, 8), std(0xe8dcc0, { rough: 0.6 }), (i - 1) * 0.034, 0.042, (i % 2) * 0.022 - 0.01); cap.rotation.set(Math.PI / 2, 0.5 * i, 0.3 * i); tg.add(cap); }
-      } else if (item === 'ojingeo') {
-        for (let i = 0; i < 3; i++) { const m = M(new THREE.BoxGeometry(0.02, 0.012, 0.12), std(0xf0e2cf, { rough: 0.55 }), (i - 1) * 0.032, 0.04 + i * 0.006, 0); m.rotation.set(0, 0.35 * i, 0); tg.add(m); }
-      } else {
-        for (let i = 0; i < 3; i++) { const m = M(new THREE.SphereGeometry(0.03, 10, 8), std(0xf2e8d4, { rough: 0.55 }), Math.cos(i * 2.1) * 0.03, 0.046, Math.sin(i * 2.1) * 0.03); m.scale.set(1.15, 0.8, 0.9); tg.add(m); }
-      }
-      anchor('tray.' + item, trayX, 0.03, z);
-      proxy(g, 'fry:tray:' + item, trayX, 0.05, z, 0.088, 0.07);
-    }
-    mkTray('gimmari'); mkTray('ojingeo'); mkTray('mandu');
     // 반죽 그릇 (왼쪽 앞)
     const batter = new THREE.Group(); batter.position.set(-0.31, 0, 0.04); g.add(batter);
     batter.add(M(new THREE.CylinderGeometry(0.105, 0.07, 0.075, 24), std(0xf0ece2, { rough: 0.5 }), 0, 0.038, 0));
@@ -501,7 +455,7 @@ export function createWorld(canvas) {
     const dropMat = basic(0xf2c64a);
     for (let i = 0; i < 24; i++) { const d = M(dropGeo, dropMat, 0, -5, 0); d.visible = false; g.add(d); drops.push({ m: d, vx: 0, vy: 0, vz: 0, life: 0 }); }
     // 킥 스팀용 앵커
-    return { g, A, fire, glowRing, oilMat, oil, bubbles, bubs, basket, basketHandleLocal, basketRest: new THREE.Vector3(0, 0.168, 0), batter, plate, piece, pieceVariants, platePiece, drops, trayX, trayZ };
+    return { g, A, fire, glowRing, oilMat, oil, bubbles, bubs, basket, basketHandleLocal, basketRest: new THREE.Vector3(0, 0.168, 0), batter, plate, piece, pieceVariants, platePiece, drops };
   }
 
   const st = { tteok: buildTteok(), fish: buildFish(), fry: buildFry() };
@@ -672,6 +626,135 @@ export function createWorld(canvas) {
   let size = { w: 1, h: 1 };
   const anchors = {};
   for (const k of ['tteok', 'fish', 'fry']) Object.assign(anchors, st[k].A);
+
+  // ---- 조리대 앞 재료통 (지금 만드는 메뉴의 통만 크게 꺼내 놓는다) ----
+  const tubs = [];
+  function nameTag(text, hot) {
+    const tex = makeCanvasTex(256, 96, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = hot ? '#ffd05a' : '#fff4de'; c.strokeStyle = '#5a3416'; c.lineWidth = 6;
+      c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 26); c.fill(); c.stroke();
+      c.fillStyle = '#3a1d08'; c.font = `900 ${text.length > 4 ? 44 : 52}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 3);
+    });
+    return new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false });
+  }
+  const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  function heap(kind) {
+    const h = new THREE.Group();
+    const put = (geo, mat, x, y, z, rx, ry, rz) => { const m = M(geo, mat, x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); h.add(m); return m; };
+    const spread = (i, n) => { const a = i * 2.39996, r = 0.066 * Math.sqrt((i + 0.5) / n); return [Math.cos(a) * r, Math.sin(a) * r]; };
+    if (kind === 'rice') {
+      const g1 = new THREE.CapsuleGeometry(0.0125, 0.052, 5, 12), m1 = std(0xfaf5e8, { rough: 0.28 });
+      for (let i = 0; i < 18; i++) { const [x, z] = spread(i % 11, 11); put(g1, m1, x * 0.85, 0.028 + Math.floor(i / 11) * 0.022, z * 0.85, Math.PI / 2, rnd(i, 1) * 3, rnd(i, 2) * 3); }
+    } else if (kind === 'fishcake') {
+      const g1 = new THREE.BoxGeometry(0.062, 0.007, 0.045), m1 = std(0xe0a85a, { rough: 0.45 }), m2 = std(0xc98c42, { rough: 0.45 });
+      for (let i = 0; i < 16; i++) { const [x, z] = spread(i % 9, 9); put(g1, i % 3 ? m1 : m2, x * 0.8, 0.022 + i * 0.0036, z * 0.8, rnd(i, 3) * 0.4 - 0.2, rnd(i, 1) * 3, rnd(i, 2) * 0.4 - 0.2); }
+    } else if (kind === 'onion') {
+      const g1 = new THREE.CylinderGeometry(0.0085, 0.0085, 0.032, 9, 1, true), m1 = std(0x4ea832, { rough: 0.45, side: THREE.DoubleSide }), m2 = std(0xd9efb4, { rough: 0.45, side: THREE.DoubleSide });
+      for (let i = 0; i < 46; i++) { const [x, z] = spread(i % 24, 24); put(g1, i % 5 ? m1 : m2, x, 0.024 + Math.floor(i / 24) * 0.016 + rnd(i, 4) * 0.008, z, rnd(i, 1) * 3, rnd(i, 2) * 3, rnd(i, 3) * 3); }
+    } else if (kind === 'sauce') {
+      const paste = std(0xb51f12, { rough: 0.22 });
+      const top = M(new THREE.SphereGeometry(0.084, 28, 12, 0, TAU, 0, Math.PI / 2), paste, 0, 0.018, 0); top.scale.y = 0.34; h.add(top);
+      for (let i = 0; i < 5; i++) put(new THREE.TorusGeometry(0.014 + i * 0.011, 0.005, 6, 26, 4.6), paste, 0, 0.047 - i * 0.0042, 0, Math.PI / 2, 0, i * 1.7);
+      put(new THREE.BoxGeometry(0.016, 0.008, 0.15), std(0x9a6a38, { rough: 0.6 }), 0.035, 0.07, 0.035, -0.45, 0.7, 0);
+    } else if (kind === 'skewer') {
+      for (let i = 0; i < 7; i++) {
+        const sg = new THREE.Group(); sg.position.set((i - 3) * 0.022, 0.032 + (i % 2) * 0.012, 0); sg.rotation.set(0, (i - 3) * 0.05, 0); h.add(sg);
+        const stick = M(new THREE.CylinderGeometry(0.0035, 0.0035, 0.21, 8), std(0xc89a5e, { rough: 0.6 }), 0, 0, 0.012); stick.rotation.x = Math.PI / 2; sg.add(stick);
+        const rib = new THREE.PlaneGeometry(0.028, 0.11, 2, 28); const rp = rib.attributes.position;
+        for (let v = 0; v < rp.count; v++) rp.setZ(v, Math.sin((rp.getY(v) / 0.11 + 0.5) * Math.PI * 6) * 0.011);
+        rib.computeVertexNormals();
+        const cake = M(rib, std(0xe6b866, { rough: 0.45, side: THREE.DoubleSide }), 0, 0, -0.025); cake.rotation.x = -Math.PI / 2; sg.add(cake);
+      }
+    } else if (kind === 'gimmari') {
+      const g1 = new THREE.CylinderGeometry(0.017, 0.017, 0.085, 16), seaweed = std(0x1e2e1c, { rough: 0.55 }), end = std(0xe6d9b0, { rough: 0.6 });
+      for (let i = 0; i < 9; i++) { const roll = put(g1, [seaweed, end, end], (i % 5 - (i < 5 ? 2 : 1.5)) * 0.033, i < 5 ? 0.033 : 0.062, rnd(i, 1) * 0.02 - 0.01, Math.PI / 2, 0, rnd(i, 2) * 0.3 - 0.15); roll.castShadow = true; }
+    } else if (kind === 'ojingeo') {
+      const g1 = new THREE.TorusGeometry(0.027, 0.0085, 10, 22), m1 = std(0xf6ddd0, { rough: 0.3 }), m2 = std(0xdda593, { rough: 0.35 });
+      for (let i = 0; i < 12; i++) { const [x, z] = spread(i % 7, 7); put(g1, i % 4 ? m1 : m2, x * 0.8, 0.026 + i * 0.0042, z * 0.8, Math.PI / 2 + rnd(i, 1) * 0.7 - 0.35, rnd(i, 2) * 0.7 - 0.35, 0); }
+    } else if (kind === 'mandu') {
+      const g1 = new THREE.SphereGeometry(0.031, 18, 12), dough = std(0xf5e6c4, { rough: 0.5 }), fold = new THREE.TorusGeometry(0.023, 0.005, 8, 16, Math.PI);
+      for (let i = 0; i < 7; i++) {
+        const [x, z] = spread(i % 5, 5), d = new THREE.Group(); d.position.set(x * 0.9, i < 5 ? 0.033 : 0.062, z * 0.9); d.rotation.y = rnd(i, 1) * 3; h.add(d);
+        const body = M(g1, dough, 0, 0, 0); body.scale.set(1.15, 0.62, 0.78); d.add(body);
+        d.add(M(fold, dough, 0, 0.008, 0));
+      }
+    }
+    return h;
+  }
+  function makeTub(station, key, hit, label, kind) {
+    const g = new THREE.Group(); scene.add(g);
+    if (kind === 'trash') {
+      g.add(M(new THREE.CylinderGeometry(0.085, 0.068, 0.11, 24, 1, true), std(0x3d4a52, { metal: 0.5, rough: 0.4, side: THREE.DoubleSide }), 0, 0.055, 0));
+      const rim = M(new THREE.TorusGeometry(0.086, 0.007, 8, 30), std(0x8b98a2, { metal: 0.8, rough: 0.3 }), 0, 0.11, 0); rim.rotation.x = Math.PI / 2; g.add(rim);
+    } else {
+      const steel = std(0xc8cfd6, { metal: 0.82, rough: 0.3, side: THREE.DoubleSide });
+      g.add(M(new THREE.CylinderGeometry(0.102, 0.084, 0.05, 36, 1, true), steel, 0, 0.026, 0));
+      g.add(M(new THREE.CylinderGeometry(0.084, 0.084, 0.006, 36), steel, 0, 0.005, 0));
+      const rim = M(new THREE.TorusGeometry(0.103, 0.0065, 8, 40), std(0xe4e9ee, { metal: 0.9, rough: 0.2 }), 0, 0.052, 0); rim.rotation.x = Math.PI / 2; g.add(rim);
+    }
+    const food = heap(kind); g.add(food);
+    const mats = [nameTag(label, false), nameTag(label + ' 주문!', true)];
+    const tag = new THREE.Sprite(mats[0]); tag.scale.set(0.16, 0.06, 1); tag.position.set(0, 0.02, 0.125); tag.renderOrder = 20; g.add(tag);
+    const a = new THREE.Object3D(); a.position.set(0, 0.05, 0); g.add(a);
+    if (key) anchors[key] = a;
+    proxy(g, hit, 0, 0.045, 0, 0.11, 0.08);
+    const tub = { g, station, kind, food, tag, mats, hit };
+    tubs.push(tub); return tub;
+  }
+  makeTub('tteok', 'tteok.tray.rice', 'tteok:tray:rice', '떡', 'rice');
+  makeTub('tteok', 'tteok.tray.fish', 'tteok:tray:fish', '어묵', 'fishcake');
+  makeTub('tteok', 'tteok.tray.onion', 'tteok:tray:onion', '대파', 'onion');
+  makeTub('tteok', 'tteok.sauce', 'tteok:sauce', '고추장', 'sauce');
+  makeTub('fish', 'fish.tray', 'fish:tray', '어묵 꼬치', 'skewer');
+  makeTub('fry', 'fry.tray.gimmari', 'fry:tray:gimmari', '김말이', 'gimmari');
+  makeTub('fry', 'fry.tray.ojingeo', 'fry:tray:ojingeo', '오징어', 'ojingeo');
+  makeTub('fry', 'fry.tray.mandu', 'fry:tray:mandu', '만두', 'mandu');
+  for (const k of ['tteok', 'fish', 'fry']) makeTub(k, 'trash.' + k, 'trash:' + k, '버리기', 'trash');
+
+  function layoutTubs(L, name) {
+    const wide = name === 'landscape';
+    for (const k of ['tteok', 'fish', 'fry']) {
+      const row = tubs.filter((u) => u.station === k && u.kind !== 'trash');
+      const scale = wide ? 1 : 0.86, gap = (wide ? 0.235 : 0.178);
+      const cx = wide ? L.st[k][0] * 0.45 : 0;
+      row.forEach((u, i) => { u.g.position.set(cx + (i - (row.length - 1) / 2) * gap, 0.92, wide ? -0.13 : -0.17); u.g.scale.setScalar(scale); });
+      const trash = tubs.find((u) => u.station === k && u.kind === 'trash');
+      trash.g.position.set(cx, 0.92, wide ? -0.13 : -0.17); trash.g.scale.setScalar(scale);
+    }
+  }
+  function updateTubs(G, ctl) {
+    const playing = G.mode === 'day' || G.mode === 'practice';
+    const wanted = new Set(G.orders.filter((o) => o.state === 'active' && o.menu === 'fry').map((o) => o.variant));
+    const step = G.stations[G.focus].step;
+    const orphan = step === 'plated' && ![0, 1, 2].some((i) => platedMatches(G, i) === G.focus);
+    for (const u of tubs) {
+      u.g.visible = playing && u.station === G.focus && (u.kind === 'trash' ? orphan : step !== 'plated');
+      u.tag.material = u.mats[wanted.has(u.kind) ? 1 : 0];
+      u.tag.scale.x = wanted.has(u.kind) ? 0.2 : 0.16;
+      u.food.visible = !(ctl.mode === 'pick' && ctl.pick === u.hit && u.kind === 'sauce');
+    }
+  }
+
+  // 손에 쥔 재료 (통에서 집은 것)
+  const held = {};
+  for (const [hit, kind] of [['tteok:tray:rice', 'rice'], ['tteok:tray:fish', 'fishcake'], ['tteok:tray:onion', 'onion'], ['tteok:sauce', 'sauce'], ['fish:tray', 'skewer'], ['fry:tray:gimmari', 'gimmari'], ['fry:tray:ojingeo', 'ojingeo'], ['fry:tray:mandu', 'mandu']]) {
+    const h = heap(kind); h.visible = false; scene.add(h); held[hit] = h;
+    if (kind !== 'skewer' && kind !== 'sauce') h.children.forEach((c, i) => { c.visible = i < (kind === 'onion' ? 16 : 5); c.position.multiplyScalar(0.55); });
+    else if (kind === 'skewer') h.children.forEach((c, i) => { c.visible = i === 3; });
+    else h.scale.setScalar(0.62);
+  }
+  let dropFrom = null;
+  const DROP_TARGETS = { tteok: ['tteok.pan'], fish: ['fish.pot'], fry: ['fry.batter', 'fry.fryer'] };
+  /** 손에 든 재료를 놓은 자리가 냄비(반죽 그릇) 위인지 */
+  function dropOK(hit, px, py) {
+    const k = hit.split(':')[0];
+    return DROP_TARGETS[k].some((key) => {
+      const c = screenOf(key), edge = project(anchors[key].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0.3 * LAYOUTS[layoutName].scale, 0, 0)));
+      return Math.hypot(px - c.x, py - c.y) <= Math.max(48, Math.abs(edge.x - c.x));
+    });
+  }
+  function markDrop(v) { dropFrom = v ? v.clone() : null; }
   function applyLayout(name) {
     layoutName = name;
     const L = LAYOUTS[name];
@@ -700,6 +783,7 @@ export function createWorld(canvas) {
     const name = (w / h) < 0.82 ? 'portrait' : 'landscape';
     camLayout = '';
     applyLayout(name);
+    layoutTubs(LAYOUTS[name], name);
   }
 
   // ---- 위치 조회 ----
@@ -733,6 +817,7 @@ export function createWorld(canvas) {
     let best = null, bestScore = 1e9;
     camera.matrixWorld.extractBasis(_pkRt, _pkUp, _pkFw);
     for (const m of hitProxies) {
+      if (m.parent && !m.parent.visible) continue;
       m.getWorldPosition(_pkP);
       _pkR.setFromMatrixScale(m.matrixWorld);
       const rw = _pkR.x;
@@ -837,7 +922,7 @@ export function createWorld(canvas) {
     const T = G.stations.tteok, F = G.stations.fish, R = G.stations.fry;
     const S = LAYOUTS[layoutName].scale;
     const aT = T.anim, aF = F.anim, aR = R.anim;
-    const ir = rayPlaneNdc(0.64, -0.6, 1.0, idleR), il = rayPlaneNdc(-0.64, -0.6, 1.0, idleL);
+    const ir = rayPlaneNdc(0.95, layoutName === 'portrait' ? -0.34 : -0.72, 1.0, idleR), il = rayPlaneNdc(-0.95, layoutName === 'portrait' ? -0.34 : -0.72, 1.0, idleL);
     if (!ir) idleR.set(0.36, 1.0, -0.2);
     if (!il) idleL.set(-0.36, 1.0, -0.2);
     setHand(rt, idleR, 'idle'); rt.tool = null;
@@ -863,6 +948,12 @@ export function createWorld(canvas) {
       const c = ctl.carryPos;
       _t.d.set(c.x + 0.085, c.y - 0.035, c.z - 0.02); setHand(rt, _t.d, 'carryR'); rt.tool = null;
       _t.e.set(c.x - 0.085, c.y - 0.035, c.z - 0.02); setHand(lt, _t.e, 'carryL'); lt.tool = null;
+      return;
+    }
+
+    if (ctl.mode === 'pick' && ctl.pick && ptr) {
+      const at = _t.d.set(ptr.x + 0.045, 1.13, ptr.z + 0.13);
+      setHand(rt, at, 'pinch', { grip: 0.6 }); rt.tool = null;
       return;
     }
 
@@ -924,7 +1015,7 @@ export function createWorld(canvas) {
     // ---- 어묵 ----
     if (aF && aF.kind === 'dip') {
       const p = ease(clamp(aF.t / aF.dur, 0, 1));
-      const tr = awCopy('fish.tray', _t.d); tr.y += 0.07;
+      const tr = dropFrom ? _t.d.copy(dropFrom) : awCopy('fish.tray', _t.d); tr.y += 0.07;
       const to = _t.e.set(potC.x, potTopY + 0.05, potC.z);
       const pos = new THREE.Vector3().lerpVectors(tr.clone(), to.clone(), p); pos.y += Math.sin(p * Math.PI) * 0.08;
       setHand(rt, pos, 'pinch', { grip: 0.9 });
@@ -987,7 +1078,7 @@ export function createWorld(canvas) {
     if (aR && aR.kind === 'dip') {
       const p = clamp(aR.t / aR.dur, 0, 1);
       const variant = R.variant || 'gimmari';
-      const tr = awCopy('fry.tray.' + variant, _t.d); tr.y += 0.08;
+      const tr = dropFrom ? _t.d.copy(dropFrom) : awCopy('fry.tray.' + variant, _t.d); tr.y += 0.08;
       const bat = awCopy('fry.batter', _t.e); const batTop = new THREE.Vector3(bat.x, bat.y + 0.02, bat.z);
       const above = new THREE.Vector3(bat.x, bat.y + 0.20, bat.z + 0.02);
       const pos = new THREE.Vector3();
@@ -1048,7 +1139,7 @@ export function createWorld(canvas) {
     let wp;
     if (fase && fase.kind === 'dip') {
       const p = ease(clamp(fase.t / fase.dur, 0, 1));
-      const tr = awCopy('fish.tray', new THREE.Vector3()); tr.y += 0.06;
+      const tr = dropFrom ? dropFrom.clone() : awCopy('fish.tray', new THREE.Vector3()); tr.y += 0.06;
       const to = potC.clone(); to.y += 0.04;
       wp = new THREE.Vector3().lerpVectors(tr, to, p); wp.y += Math.sin(p * Math.PI) * 0.1;
       sk.position.copy(w2l(wp)); sk.rotation.set(0.1, 0, 0.25 - 0.25 * p);
@@ -1084,7 +1175,7 @@ export function createWorld(canvas) {
       && !(s.step === 'ingredients' && !Object.values(s.added).some(Boolean));
     if (busy) {
       const wide = layoutName === 'landscape';
-      spot.set(L.st[k][0], 1.02, L.st[k][1] + 0.06);
+      spot.set(L.st[k][0] * (wide ? 1 : 0.3), 1.02, L.st[k][1] + 0.06);
       goalLook.lerp(spot, wide ? 0.5 : 0.3);
       spot.y += wide ? 0.68 : 0.95; spot.z += wide ? 0.88 : 1.0;
       goalPos.lerp(spot, wide ? 0.34 : 0.18);
@@ -1097,6 +1188,8 @@ export function createWorld(canvas) {
 
   function update(dt, G, ctl, t) {
     nowT = t;
+    updateTubs(G, ctl);
+    for (const k in held) held[k].visible = false;
     leanIn(dt, G, ctl);
     for (const { f, k, i } of flames) {
       const on = G.stations[k].step === 'frying' || G.stations[k].step === 'cooking' || G.stations[k].step === 'stir';
@@ -1125,7 +1218,8 @@ export function createWorld(canvas) {
         const grp = item === 'rice' ? s.riceG : item === 'fish' ? s.fishG : s.onionG;
         const added = T.added[item];
         grp.visible = added;
-        const tx = s.trayX, tz = s.trayZ[item];
+        const from = s.g.worldToLocal(dropFrom && toss[item] >= 0 ? _v3.copy(dropFrom) : anchors['tteok.tray.' + item].getWorldPosition(_v3));
+        const tx = from.x, tz = from.z;
         const n = grp.children.length;
         for (let c = 0; c < n; c++) {
           const m = grp.children[c];
@@ -1337,6 +1431,11 @@ export function createWorld(canvas) {
     }
 
     hands.update(dt, camera, rt, lt);
+    // 집은 재료는 손가락 끝에 붙어 다닌다
+    if (ctl.mode === 'pick' && held[ctl.pick]) {
+      const h = held[ctl.pick]; h.visible = true;
+      gripWorld(h.position); h.position.y -= 0.005; h.position.z -= ctl.pick === 'fish:tray' ? 0.02 : 0.085;
+    }
     scene.updateMatrixWorld(true);
 
     // 손 잡은 물체 배치 (손 행렬 갱신 후)
@@ -1455,6 +1554,7 @@ export function createWorld(canvas) {
   }
 
   applyLayout('landscape');
+  layoutTubs(LAYOUTS.landscape, 'landscape');
   scene.traverse((o) => {
     if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return;
     o.receiveShadow = true;
@@ -1466,7 +1566,7 @@ export function createWorld(canvas) {
     resize, render, update, onEvent, applyLayout,
     get layoutName() { return layoutName; },
     get size() { return size; },
-    pick, pickNdc, rayPlane, rayPlaneNdc, screenOf, project, slotAt, anchorDebug,
+    pick, pickNdc, dropOK, markDrop, rayPlane, rayPlaneNdc, screenOf, project, slotAt, anchorDebug,
     anchorWorld(key) { return awCopy(key, new THREE.Vector3()).clone(); },
     handsState() { return hands.state(); },
     get camMoving() { return camMoving; },
