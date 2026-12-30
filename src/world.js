@@ -16,7 +16,7 @@ const LAYOUTS = {
     scale: 1.0, custX: [-0.72, 0, 0.72], custZ: -1.58, custScale: 1.0, handScale: 1.18,
   },
   portrait: {
-    cam: [0, 2.02, 0.52], look: [0, 0.95, -0.90], fov: 74,
+    cam: [0, 2.02, 0.52], look: [0, 0.93, -0.90], fov: 64,
     st: { tteok: [-0.23, -0.68], fish: [0, -1.06], fry: [0.23, -0.68] },
     scale: 0.60, custX: [-0.30, 0, 0.30], custZ: -1.50, custScale: 0.86, handScale: 0.92,
   },
@@ -294,7 +294,7 @@ export function createWorld(canvas) {
     const trayX = -0.32;
     function mkTray(item) {
       const z = trayZ[item];
-      const tg = new THREE.Group(); tg.position.set(trayX, 0, z); g.add(tg);
+      const tg = new THREE.Group(); tg.position.set(trayX, 0, z); tg.scale.setScalar(1.3); g.add(tg);
       tg.add(M(new THREE.CylinderGeometry(0.078, 0.066, 0.028, 22), std(0x6b4726, { rough: 0.82 }), 0, 0.014, 0));
       tg.add(M(new THREE.CylinderGeometry(0.07, 0.064, 0.008, 22), std(0x8f6338, { rough: 0.8 }), 0, 0.031, 0));
       if (item === 'rice') {
@@ -439,7 +439,7 @@ export function createWorld(canvas) {
     const trayZ = { gimmari: 0.16, ojingeo: 0.0, mandu: -0.16 };
     function mkTray(item) {
       const z = trayZ[item];
-      const tg = new THREE.Group(); tg.position.set(trayX, 0, z); g.add(tg);
+      const tg = new THREE.Group(); tg.position.set(trayX, 0, z); tg.scale.setScalar(1.3); g.add(tg);
       tg.add(M(new THREE.CylinderGeometry(0.08, 0.066, 0.026, 22), std(0x6b4726, { rough: 0.82 }), 0, 0.013, 0));
       tg.add(M(new THREE.CylinderGeometry(0.071, 0.064, 0.008, 22), std(0x8f6338, { rough: 0.8 }), 0, 0.03, 0));
       if (item === 'gimmari') {

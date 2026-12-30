@@ -235,3 +235,27 @@ h2 { margin: 4px 0 4px; font-family: var(--f-disp); font-weight: 400; font-size:
   .b-ico, .b-ico svg { width: 20px; height: 20px; }
   .b-name { font-size: 11px; }
 }
+
+/* 큰 재료·조리 버튼 */
+#actions { width: 100%; max-width: 560px; display: flex; gap: 8px; justify-content: center; min-height: 74px; }
+.act { pointer-events: auto; position: relative; flex: 1 1 0; min-width: 0; min-height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 16px; border: 2px solid rgba(255, 214, 150, .45); background: rgba(30, 20, 14, .92); color: #fff2dc; font: inherit; font-weight: 900; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.act svg { width: 40px; height: 40px; display: block; }
+.act:active:not(:disabled) { transform: scale(.96); }
+.act.go { background: linear-gradient(180deg, #ffbe52, #e8761f); border-color: #ffe0a8; color: #2a1404; font-size: 18px; }
+.act.go.hot { background: linear-gradient(180deg, #ff7a5c, #d93522); color: #fff; }
+.act:disabled { opacity: .55; }
+.act.done { border-color: var(--green); }
+.act.want { border-color: #ffd05a; box-shadow: 0 0 0 3px rgba(255, 208, 90, .35); }
+.act em { position: absolute; top: -9px; right: 6px; font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #ffd05a; color: #2a1404; }
+.act.sub { flex: 0 0 76px; font-size: 13px; }
+#dock .card { pointer-events: auto; cursor: pointer; }
+.card.alarm { border-color: var(--red); animation: alarm .6s ease-in-out infinite alternate; }
+@keyframes alarm { to { background: rgba(120, 30, 16, .95); } }
+.cardName { font-size: 13px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #actions { min-height: 42px; max-width: 460px; }
+  .act { min-height: 42px; flex-direction: row; gap: 6px; font-size: 13px; border-radius: 12px; }
+  .act.go { font-size: 14px; }
+  .act svg { width: 26px; height: 26px; }
+}
