@@ -28,6 +28,7 @@ const ctl = {
   down: false, downPtr: { x: 0, y: 0 }, downHit: null, downSt: null, moveDist: 0,
   hoverKey: null,
   pick: null,
+  place: null, // 끌어다 놓을 목적지
   mode: null, // pick | stir | scoopDrag | brothDrag | liftDrag | shake | carry
   carry: null, carryPos: null,
   stirLast: 0, stirAngle: 0,
@@ -85,8 +86,15 @@ function onDown(e) {
   ctl.downHit = hit;
   ctl.downSt = hit ? hit.split(':')[0] : null;
   ctl.mode = null; ctl.carry = null; ctl.hoverSlot = -1;
-  if (!hit) return;
   const T = G.stations.tteok, F = G.stations.fish, R = G.stations.fry;
+  if (hit && G.stations[ctl.downSt]) G.focus = ctl.downSt;
+  // 손에 든 꼬치·반죽 재료·채반은 어디를 잡아도 목적지까지 끌 수 있다
+  const fk = G.focus;
+  if (!hit || ctl.downSt === fk) {
+    ctl.place = fk === 'fish' && F.step === 'lifted' && !F.anim ? 'fish.cup' : fk === 'fry' && R.step === 'coated' && !R.anim ? 'fry.fryer' : fk === 'fry' && R.step === 'drained' && !R.anim ? 'fry.plate' : null;
+    if (ctl.place) { ctl.mode = 'place'; audio.play('pick'); return; }
+  }
+  if (!hit) return;
   const stKey = ctl.downSt;
   const sub = hit.slice(hit.indexOf(':') + 1);
   const fromTub = (stKey === 'tteok' && ((sub.startsWith('tray:') && T.step === 'ingredients' && !T.added[sub.slice(5)]) || (sub === 'sauce' && T.step === 'sauce')) && !T.anim)
@@ -171,12 +179,18 @@ function onUp(e) {
     if (world.pick(ctl.ptr.x, ctl.ptr.y) === 'trash:' + ctl.carry || (slot < 0 && bin && [0, 1, 2].every((i) => Game.platedMatches(G, i) !== ctl.carry) && Math.hypot(ctl.ptr.x - bin.x, ctl.ptr.y - bin.y) < 60)) { G.stations[ctl.carry] = Game.newStation(ctl.carry); audio.play('drop'); }
     else Game.serveTo(G, ctl.carry, slot);
     ctl.carry = null; ctl.carryPos = null; ctl.mode = null; ctl.hoverSlot = -1;
+  } else if (mode === 'place') {
+    ctl.mode = null;
+    if (world.near(ctl.place, ctl.ptr.x, ctl.ptr.y)) Game.tap(G, ctl.place.replace('.', ':'));
+    else if (tap && ctl.downHit) Game.tap(G, ctl.downHit);
+    ctl.place = null;
   } else if (mode === 'scoopDrag') {
     ctl.mode = null;
-    if (hitNow === 'tteok:plate' || (tap && ctl.downHit === 'tteok:pan')) Game.doScoop(G);
+    if (world.near('tteok.plate', ctl.ptr.x, ctl.ptr.y) || (tap && ctl.downHit === 'tteok:pan')) Game.doScoop(G);
   } else if (mode === 'brothDrag') {
     ctl.mode = null;
-    if (hitNow === 'fish:cup') Game.doBroth(G);
+    if (world.near('fish.cup', ctl.ptr.x, ctl.ptr.y)) Game.doBroth(G);
+    else if (tap) Game.tap(G, ctl.downHit);
   } else if (mode === 'shake') {
     ctl.mode = null;
     if (tap && G.stations.fry.step === 'shaking') Game.shake(G);
@@ -190,6 +204,7 @@ function onUp(e) {
     if (target) { const k = target.split(':')[0]; if (G.stations[k]) G.focus = k; Game.tap(G, target); }
   }
   ctl.down = false; ctl.downHit = null; ctl.downSt = null;
+  if (e.pointerType === 'touch') { ctl.inside = false; ctl.hoverKey = null; } // 손가락을 떼면 손도 물러난다
 }
 function onCancel() { ctl.down = false; ctl.mode = null; ctl.pick = null; ctl.carry = null; ctl.carryPos = null; ctl.downHit = null; ctl.downSt = null; }
 

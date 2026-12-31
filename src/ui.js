@@ -165,6 +165,7 @@ export function createUI(h) {
 
     // 힌트 한 줄
     let txt = stepInfo(G, G.focus).hint;
+    if (G.stations[G.focus].step === 'plated' && ![0, 1, 2].some((i) => platedMatches(G, i) === G.focus)) txt = '시킨 손님이 없어요. 기다리거나 버리기 통으로 끌어요';
     if (flashText && performance.now() < flashUntil) txt = flashText;
     if (txt !== curHint) { curHint = txt; el.hintText.textContent = txt; }
   }
