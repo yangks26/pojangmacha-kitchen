@@ -26,8 +26,10 @@ function buildHand(side) {
   // 팔: 어깨(화면 밖) → 팔꿈치 → 손목. 손 자세와 따로 움직인다
   const limb = new THREE.Group();
   const seg = (rTop, rBot, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, 1, 18, 1, true), mat); m.frustumCulled = false; limb.add(m); return m; };
-  const fore = seg(0.037, 0.0275, skin);
-  const upper = seg(0.043, 0.056, sleeve);
+  // 팔뚝: 길이가 고정된 모양 (손목은 가늘고 팔꿈치 쪽 근육은 도톰하게)
+  const fore = new THREE.Mesh(new THREE.LatheGeometry([[0.0275, -0.5], [0.0268, -0.36], [0.031, -0.18], [0.038, 0.05], [0.044, 0.26], [0.041, 0.42], [0.038, 0.5]].map(([r, y]) => new THREE.Vector2(r, y)), 24), skin);
+  fore.frustumCulled = false; limb.add(fore);
+  const upper = seg(0.043, 0.047, sleeve);
   const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), sleeve); limb.add(elbow);
   const cf = new THREE.Mesh(new THREE.TorusGeometry(0.039, 0.009, 8, 20), cuff); limb.add(cf);
 
@@ -70,6 +72,8 @@ function applyCurl(h, c) {
   h.poses.forEach((p, i) => { p.visible = i === best; });
 }
 
+const FOREARM = 0.3, UPPER = 0.75, ELBOW_MIN_Y = 1.01;
+
 export function createHands(scene) {
   const right = buildHand('R');
   const left = buildHand('L');
@@ -87,13 +91,18 @@ export function createHands(scene) {
     cam.updateMatrixWorld();
     sh.set(h.s * 0.46, -0.78, -0.5).applyMatrix4(cam.matrixWorld);
     const wrist = h.root.position;
-    el.lerpVectors(wrist, sh, 0.5); el.y = Math.max(el.y - 0.04, 1.03); // 조리대(0.92) 아래로 파묻히지 않게
-    dir.set(h.s * 0.15, -0.04, 0).applyQuaternion(cam.quaternion); el.add(dir);
-    for (const m of [h.fore, h.upper]) m.userData.k = k;
+    // 뼈 길이는 늘 같다. 손이 멀리 가면 어깨(화면 밖)가 따라 나온다
+    const lf = FOREARM * k;
+    dir.set(h.s * 0.28, -0.06, 0).applyQuaternion(cam.quaternion);
+    el.lerpVectors(wrist, sh, 0.5).add(dir).sub(wrist).normalize();
+    const low = (ELBOW_MIN_Y - wrist.y) / lf; // 팔꿈치가 조리대 아래로 파묻히지 않게
+    if (el.y < low) { const y = Math.min(low, 0.9), flat = Math.sqrt((1 - y * y) / (el.x * el.x + el.z * el.z || 1)); el.set(el.x * flat, y, el.z * flat); }
+    el.multiplyScalar(lf).add(wrist);
     stretch(h.fore, wrist, el); h.fore.scale.x = h.fore.scale.z = k;
     h.elbow.position.copy(el); h.elbow.scale.setScalar(k);
     h.cf.position.copy(el); h.cf.scale.setScalar(k);
     h.cf.quaternion.setFromUnitVectors(Z, dir.subVectors(el, wrist).normalize());
+    sh.set(h.s * 0.95, 0, 0.75).setLength(UPPER * k).add(el); // 위팔은 몸 옆으로 빠진다 (조리대는 뚫지 않게 수평)
     stretch(h.upper, el, sh); h.upper.scale.x = h.upper.scale.z = k;
   }
   // 왼손에는 국자 없음 (쟁반/컵 보조)

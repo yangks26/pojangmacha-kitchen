@@ -938,6 +938,7 @@ export function createWorld(canvas) {
 
     const hoverAt = (yAdd) => { if (ctl.inside && ptr) { _t.d.copy(ptr); _t.d.y = Math.max(1.0, ptr.y) + (yAdd || 0.06); setHand(rt, _t.d, 'hover'); rt.tool = null; } };
     const supportLeft = (station) => {
+      if (layoutName === 'portrait') return; // 좁은 화면에서는 왼팔이 냄비를 가리지 않게 쉬게 둔다
       if (station === 'tteok') { _t.g.set(panC.x - 0.33 * S, panTopY + 0.08, panC.z + 0.06); setHand(lt, _t.g, 'hold', { grip: 0.78, rz: 0.2 }); }
       else if (station === 'fish') { _t.g.set(potC.x - 0.28 * S, potTopY - 0.02, potC.z + 0.04); setHand(lt, _t.g, 'hold'); }
       else if (station === 'fry') { _t.g.set(fryC.x - 0.29 * S, oilY + 0.02, fryC.z + 0.03); setHand(lt, _t.g, 'hold'); }
